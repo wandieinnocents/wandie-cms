@@ -21,9 +21,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        $this->app->singleton(WebsiteModules::class);
+        // scoped, not singleton: both cache tenant data (active modules, gateway credentials)
+        // and must never carry it over to another tenant in a queue worker.
+        // Scoped instances are also flushed on every tenancy switch (TenancyServiceProvider).
+        $this->app->scoped(WebsiteModules::class);
         // Online payment providers (config/payment_gateways.php) and their credentials.
-        $this->app->singleton(\App\Services\Payments\PaymentGatewayManager::class);
+        $this->app->scoped(\App\Services\Payments\PaymentGatewayManager::class);
 
         // Website content services: one instance per request, so data they load
         // (settings, the programme list) is read from the database only once.

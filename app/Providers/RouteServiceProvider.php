@@ -46,7 +46,10 @@ class RouteServiceProvider extends ServiceProvider
     protected function configureRateLimiting()
     {
         RateLimiter::for('api', function (Request $request) {
-            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+            // User ids repeat across tenant databases, so the bucket includes the tenant.
+            $tenant = tenancy()->initialized ? tenant('id') : 'central';
+
+            return Limit::perMinute(60)->by($tenant.'|'.($request->user()?->id ?: $request->ip()));
         });
     }
 }

@@ -43,7 +43,19 @@ return [
             'provider' => 'users',
         ],
 
-        // api guard
+        // Platform administrators (central domain only).
+        'platform' => [
+            'driver' => 'session',
+            'provider' => 'central_users',
+        ],
+
+        // Tenant API v1 (Sanctum personal access tokens, stored per tenant DB).
+        'sanctum' => [
+            'driver' => 'sanctum',
+            'provider' => 'users',
+        ],
+
+        // LEGACY JWT api guard - used only by the deprecated /api/v1 JWT endpoints.
         'api' => [
             'driver' => 'jwt',
             'provider' => 'users',
@@ -73,6 +85,11 @@ return [
             'driver' => 'eloquent',
             'model' => App\Models\User::class,
         ],
+
+        'central_users' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\CentralUser::class,
+        ],
     ],
 
     /*
@@ -94,6 +111,13 @@ return [
         'users' => [
             'provider' => 'users',
             'table' => 'password_resets',
+            'expire' => 60,
+            'throttle' => 60,
+        ],
+
+        'central_users' => [
+            'provider' => 'central_users',
+            'table' => 'central_password_resets',
             'expire' => 60,
             'throttle' => 60,
         ],

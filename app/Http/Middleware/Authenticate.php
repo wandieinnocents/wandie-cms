@@ -18,6 +18,11 @@ class Authenticate extends Middleware
             return null;
         }
 
+        // Platform admin lives on the central domain(s); tenants use their own /login.
+        if (in_array($request->getHost(), config('tenancy.central_domains', []), true)) {
+            return route('platform.login');
+        }
+
         return route('login');
     }
 }

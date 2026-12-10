@@ -69,5 +69,7 @@ class Kernel extends HttpKernel
         'role_or_permission' => \Spatie\Permission\Middlewares\RoleOrPermissionMiddleware::class,
         'check_role' => \App\Http\Middleware\CheckRole::class,
         'module.active' => \App\Http\Middleware\EnsureModuleActive::class,
+        'tenant.active' => \App\Http\Middleware\EnsureTenantIsActive::class,
+        'tenant.jwt' => \App\Http\Middleware\EnsureJwtBelongsToTenant::class,
     ];
 }

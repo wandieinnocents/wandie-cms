@@ -36,6 +36,9 @@ return [
 
         'database' => [
             'driver' => 'database',
+            // Jobs from every tenant are stored centrally; QueueTenancyBootstrapper
+            // restores the tenant context when the worker runs them.
+            'connection' => 'central',
             'table' => 'queue_jobs',
             'queue' => 'default',
             'retry_after' => 90,
@@ -86,7 +89,7 @@ return [
 
     'failed' => [
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
-        'database' => env('DB_CONNECTION', 'mysql'),
+        'database' => 'central',
         'table' => 'failed_jobs',
     ],
 

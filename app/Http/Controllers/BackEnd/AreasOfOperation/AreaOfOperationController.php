@@ -69,8 +69,8 @@ class AreaOfOperationController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'country_id' => ['nullable', 'integer', 'exists:countries,id'],
-            'district_id' => ['nullable', 'integer', 'exists:districts,id'],
+            'country_id' => ['nullable', 'integer', 'exists:central.countries,id'],
+            'district_id' => ['nullable', 'integer', 'exists:central.districts,id'],
             'description' => ['nullable', 'string', 'max:10000'],
             'map_url' => ['nullable', new \App\Rules\WebAddress, 'max:2048'],
             'icon' => ['nullable', 'string', 'max:255'],
@@ -114,8 +114,8 @@ class AreaOfOperationController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'country_id' => ['nullable', 'integer', 'exists:countries,id'],
-            'district_id' => ['nullable', 'integer', 'exists:districts,id'],
+            'country_id' => ['nullable', 'integer', 'exists:central.countries,id'],
+            'district_id' => ['nullable', 'integer', 'exists:central.districts,id'],
             'description' => ['nullable', 'string', 'max:10000'],
             'map_url' => ['nullable', new \App\Rules\WebAddress, 'max:2048'],
             'icon' => ['nullable', 'string', 'max:255'],

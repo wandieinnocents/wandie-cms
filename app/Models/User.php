@@ -89,7 +89,8 @@ class User extends Authenticatable implements JWTSubject
      */
     
     public function getJWTCustomClaims() {
-        return [];
+        // Bind legacy JWTs to the issuing tenant (checked by EnsureJwtBelongsToTenant).
+        return ['tenant' => tenancy()->initialized ? tenant('id') : null];
     }  
 
     // getAllUsers

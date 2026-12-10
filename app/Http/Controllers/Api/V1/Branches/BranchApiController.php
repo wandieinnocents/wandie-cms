@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api\v1\Branches;
+namespace App\Http\Controllers\Api\V1\Branches;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;

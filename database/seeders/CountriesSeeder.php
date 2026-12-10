@@ -222,7 +222,8 @@ class CountriesSeeder extends Seeder
         //update or insert
         //if new record is added, update the table
         foreach ($countries as $country) {
-            DB::table('countries')->updateOrInsert(
+            // Countries are central reference data (shared by all tenants).
+            DB::connection('central')->table('countries')->updateOrInsert(
                 ['country_code' => $country['country_code']], // This is the unique key to check
                 ['country_name' => $country['country_name']]  // This is the data to update/create
             );

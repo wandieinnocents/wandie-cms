@@ -11,8 +11,9 @@ return new class extends Migration
         Schema::create('areas_of_operation', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->foreignId('country_id')->nullable()->constrained('countries')->nullOnDelete();
-            $table->foreignId('district_id')->nullable()->constrained('districts')->nullOnDelete();
+            // Geography lives in the CENTRAL database: plain ids, no cross-database foreign keys.
+            $table->unsignedBigInteger('country_id')->nullable()->index();
+            $table->unsignedBigInteger('district_id')->nullable()->index();
             $table->text('description')->nullable();
             $table->string('map_url', 2048)->nullable();
             $table->boolean('is_active')->default(true)->index();

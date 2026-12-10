@@ -195,7 +195,8 @@ class PesapalGateway implements PaymentGateway
 
     private function token(): string
     {
-        $key = 'pesapal_token_'.md5($this->baseUrl().'|'.($this->credentials['consumer_key'] ?? ''));
+        // Tenant-prefixed: the file cache is shared by all tenants.
+        $key = app(\App\Services\Tenancy\TenantContext::class)->cacheKey('pesapal_token_').md5($this->baseUrl().'|'.($this->credentials['consumer_key'] ?? ''));
 
         return Cache::remember($key, now()->addMinutes(4), function () {
             $res = Http::acceptJson()->timeout(30)->post($this->apiUrl('/api/Auth/RequestToken'), [
