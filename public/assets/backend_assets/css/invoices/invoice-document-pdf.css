@@ -1,0 +1,531 @@
+/* Invoice PDF — matches invoices/show layout (DomPDF-safe, no CSS variables) */
+@page {
+    margin: 8mm;
+}
+
+body.invoice-doc-page {
+    margin: 0;
+    padding: 0;
+    font-family: DejaVu Sans, Helvetica, Arial, sans-serif;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #0f172a;
+    background: #fff;
+}
+
+.invoice-document--pdf {
+    background: #fff;
+}
+
+.invoice-document--pdf::before {
+    content: "";
+    display: block;
+    height: 4px;
+    background: #1e40af;
+}
+
+.invoice-document__inner {
+    padding: 5px 5px 5px;
+    page-break-inside: auto;
+}
+
+/* Page breaks — allow content to flow across pages */
+.invoice-doc-stage,
+.invoice-document--pdf {
+    page-break-inside: auto;
+}
+
+.inv-doc-table-wrap {
+    margin-bottom: 18px;
+    page-break-inside: auto;
+}
+
+.inv-doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    page-break-inside: auto;
+}
+
+.inv-doc-table thead {
+    display: table-header-group;
+}
+
+.inv-doc-table tbody {
+    display: table-row-group;
+}
+
+.inv-doc-table tbody tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+}
+
+.inv-doc-notes-section,
+.inv-doc-notes__block,
+.inv-doc-payment,
+.inv-doc-party,
+.inv-doc-payment-card {
+    page-break-inside: auto;
+}
+
+/* Header */
+.inv-doc-header-table {
+    width: 100%;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.inv-doc-header-table td {
+    padding-bottom: 14px;
+    vertical-align: middle;
+}
+
+.inv-doc-header__logo-col {
+    width: 28%;
+}
+
+.inv-doc-header__logo {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 200px;
+    max-height: 70px;
+}
+
+.inv-doc-meta__label {
+    display: inline-block;
+    padding: 8px 22px;
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #ffffff;
+    background: #1e40af;
+    border-radius: 6px;
+}
+
+.inv-doc-header__facts {
+    text-align: right;
+    font-size: 11px;
+}
+
+.inv-doc-header__facts-row {
+    margin: 0 0 4px;
+    padding: 0;
+}
+
+.inv-doc-header__fact-k {
+    color: #64748b;
+    font-weight: normal;
+}
+
+.inv-doc-header__fact-v {
+    font-weight: bold;
+    color: #0f172a;
+}
+
+/* From / To */
+.inv-doc-parties-table {
+    width: 100%;
+    margin-bottom: 20px;
+}
+
+.inv-doc-payment-table td {
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+/*
+ * The From/To card styling is applied directly to the <td> (not a nested
+ * <div>) so the table's equal row height is actually visible as equal card
+ * height — same technique as the payment receipt. td.inv-doc-party needs to
+ * out-specificity the plain element selector below so a bare "td" rule can
+ * never blank it out again.
+ */
+.inv-doc-parties-table td.inv-doc-party {
+    padding: 14px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+    border-top: none;
+    vertical-align: top;
+}
+
+.inv-doc-party--from {
+    box-shadow: inset 0 3px 0 0 #1e40af;
+}
+
+.inv-doc-party--to {
+    box-shadow: inset 0 3px 0 0 #0d9488;
+}
+
+.inv-doc-party__label {
+    display: inline-block;
+    margin-bottom: 8px;
+    padding: 3px 10px;
+    font-size: 9px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffffff;
+    background: #1e40af;
+    border-radius: 4px;
+}
+
+.inv-doc-party--to .inv-doc-party__label {
+    background: #0d9488;
+}
+
+.inv-doc-party__name {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #0f172a;
+}
+
+.inv-doc-party__org {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.inv-doc-party__details {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 11px;
+    color: #64748b;
+    line-height: 1.5;
+}
+
+.inv-doc-party__details li {
+    margin: 0 0 3px;
+}
+
+.inv-doc-party__details a {
+    color: #1e40af;
+    text-decoration: none;
+}
+
+.inv-doc-party__empty {
+    margin: 0;
+    font-size: 11px;
+    color: #64748b;
+}
+
+/* Title block */
+.inv-doc-heading-block {
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    background: #eff6ff;
+    border-radius: 8px;
+}
+
+.inv-doc-heading-block--top {
+    margin-top: 0;
+    margin-bottom: 14px;
+    border: 1px solid #e2e8f0;
+    border-top: 3px solid #1e40af;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.inv-doc-heading-block__title {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: bold;
+    color: #0f172a;
+}
+
+.inv-doc-heading-block__subtitle {
+    margin: 0;
+    font-size: 12px;
+    color: #64748b;
+}
+
+/* Line items */
+.inv-doc-table thead th {
+    padding: 10px 12px;
+    font-size: 9px;
+    font-weight: bold;
+    text-transform: uppercase;
+    text-align: left;
+    color: #0f172a;
+    background: #f1f5f9;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+.inv-doc-table thead th.num,
+.inv-doc-table tbody td.num {
+    text-align: right;
+}
+
+.inv-doc-table thead th.center,
+.inv-doc-table tbody td.center {
+    text-align: center;
+}
+
+.inv-doc-table tbody td {
+    padding: 10px 12px;
+    vertical-align: top;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+}
+
+.inv-doc-table tbody tr:last-child td {
+    border-bottom: 2px solid #e2e8f0;
+}
+
+.inv-doc-table__item-name {
+    font-weight: bold;
+}
+
+.inv-doc-table__item-desc {
+    display: block;
+    margin-top: 3px;
+    font-size: 10px;
+    color: #64748b;
+}
+
+.inv-doc-table__index {
+    color: #64748b;
+}
+
+.inv-doc-muted {
+    color: #64748b;
+}
+
+/* Totals table */
+.inv-doc-totals-wrap {
+    margin-bottom: 18px;
+    page-break-inside: avoid;
+    page-break-before: auto;
+}
+
+.inv-doc-totals-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+    table-layout: fixed;
+}
+
+.inv-doc-totals-table__col-label,
+.inv-doc-totals-table__col-amount {
+    width: 50%;
+}
+
+.inv-doc-totals-table td {
+    padding: 9px 14px;
+    font-size: 11px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: middle;
+}
+
+.inv-doc-totals-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.inv-doc-totals-table__label {
+    width: 50%;
+    color: #64748b;
+    font-weight: normal;
+    text-align: left;
+    word-wrap: break-word;
+}
+
+.inv-doc-totals-table__amount {
+    width: 50%;
+    font-weight: bold;
+    color: #0f172a;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.inv-doc-totals-table__row--grand td {
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: bold;
+    border-bottom: none;
+}
+
+.inv-doc-totals-table__row--grand .inv-doc-totals-table__amount {
+    color: #ffffff;
+}
+
+.inv-doc-totals-table__amount--balance {
+    color: #1e40af;
+    font-weight: bold;
+}
+
+.inv-doc-totals-table__amount--paid {
+    color: #166534;
+}
+
+/* Notes / terms — matches From / To and payment cards */
+.inv-doc-notes-section {
+    margin-bottom: 18px;
+    page-break-inside: auto;
+}
+
+.inv-doc-notes__block {
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+    border-top: none;
+}
+
+.inv-doc-notes__block:last-child {
+    margin-bottom: 0;
+}
+
+.inv-doc-notes__block--notes {
+    box-shadow: inset 0 3px 0 0 #1e40af;
+}
+
+.inv-doc-notes__block--terms {
+    box-shadow: inset 0 3px 0 0 #0d9488;
+}
+
+.inv-doc-notes__head {
+    margin-bottom: 8px;
+}
+
+.inv-doc-notes__label {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 9px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffffff;
+    background: #1e40af;
+    border-radius: 4px;
+}
+
+.inv-doc-notes__block--terms .inv-doc-notes__label {
+    background: #0d9488;
+}
+
+.inv-doc-notes__text {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.55;
+    color: #0f172a;
+}
+
+/* Payment */
+.inv-doc-payment {
+    margin-bottom: 18px;
+}
+
+.inv-doc-payment__section-title {
+    margin: 0 0 10px;
+    font-size: 10px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+}
+
+.inv-doc-payment-table {
+    width: 100%;
+}
+
+.inv-doc-payment-card {
+    padding: 14px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+    border-top: none;
+}
+
+.inv-doc-payment-card--bank {
+    box-shadow: inset 0 3px 0 0 #1e40af;
+}
+
+.inv-doc-payment-card--mobile {
+    box-shadow: inset 0 3px 0 0 #0d9488;
+}
+
+.inv-doc-payment-card__label {
+    display: inline-block;
+    margin-bottom: 8px;
+    padding: 3px 10px;
+    font-size: 9px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #ffffff;
+    background: #1e40af;
+    border-radius: 4px;
+}
+
+.inv-doc-payment-card--mobile .inv-doc-payment-card__label {
+    background: #0d9488;
+}
+
+.inv-doc-payment-card__highlight {
+    margin: 0 0 2px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #0f172a;
+}
+
+.inv-doc-payment-card__highlight-meta {
+    margin: 0 0 10px;
+    font-size: 9px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+.inv-doc-payment-card__line {
+    margin: 0 0 4px;
+    font-size: 11px;
+    color: #0f172a;
+}
+
+.inv-doc-payment-card__details div {
+    padding: 5px 0;
+    font-size: 11px;
+    border-top: 1px dashed #e2e8f0;
+}
+
+.inv-doc-payment-card__details dt {
+    display: inline;
+    color: #64748b;
+    font-weight: normal;
+}
+
+.inv-doc-payment-card__details dd {
+    display: inline;
+    font-weight: bold;
+    color: #0f172a;
+}
+
+.inv-doc-payment-card__details dd::before {
+    content: " ";
+}
+
+/* Footer */
+.inv-doc-foot {
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    text-align: center;
+}
+
+.inv-doc-foot__text {
+    margin: 0;
+    font-size: 10px;
+    color: #64748b;
+    line-height: 1.55;
+}

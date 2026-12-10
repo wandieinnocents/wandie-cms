@@ -1,0 +1,91 @@
+﻿/* Reusable quotation email sending progress (SweetAlert & overlays) */
+.inv-email-progress {
+    text-align: left;
+    padding: 0.25rem 0 0;
+    min-width: 280px;
+}
+
+.inv-email-progress__label {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #0f172a;
+    margin: 0 0 0.75rem;
+}
+
+.inv-email-progress__hint {
+    font-size: 0.8125rem;
+    color: #64748b;
+    margin: 0.75rem 0 0;
+}
+
+.inv-email-progress__track {
+    height: 10px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.inv-email-progress__bar {
+    height: 100%;
+    width: 35%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1e40af 0%, #3b82f6 40%, #60a5fa 70%, #3b82f6 100%);
+    background-size: 200% 100%;
+    animation: inv-email-progress-slide 1.4s ease-in-out infinite;
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.45);
+}
+
+@keyframes inv-email-progress-slide {
+    0% {
+        transform: translateX(-120%);
+    }
+    100% {
+        transform: translateX(320%);
+    }
+}
+
+.inv-email-progress--complete .inv-email-progress__bar {
+    width: 100%;
+    animation: none;
+    transform: none;
+    background: linear-gradient(90deg, #059669 0%, #10b981 100%);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+    transition: width 0.35s ease;
+}
+
+.quotation-client-email-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.quotation-client-email-status--ok {
+    color: #059669;
+}
+
+.quotation-client-email-status--missing {
+    color: #b45309;
+}
+
+.quotation-detail-page__client-meta li + li {
+    margin-top: 0.5rem;
+}
+
+.quotation-send-email-blocked {
+    opacity: 0.72;
+    cursor: pointer;
+}
+
+.quotation-send-email-blocked:hover {
+    opacity: 0.85;
+}
+
+.quotation-send-email-note {
+    font-size: 0.75rem;
+    color: #64748b;
+    margin-top: 0.5rem;
+    line-height: 1.4;
+}

@@ -1,0 +1,308 @@
+﻿/* Quotation create/edit form */
+.quotation-form-page .quotation-company-banner {
+    background: linear-gradient(135deg, #f8f9fc 0%, #eef1f8 100%);
+    border: 1px solid rgba(7, 29, 62, 0.08);
+}
+
+.quotation-form-page .quotation-company-logo {
+    max-height: 72px;
+    max-width: 180px;
+    object-fit: contain;
+}
+
+.quotation-form-page .quotation-section-card {
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+}
+
+.quotation-form-page .quotation-line-items-card {
+    overflow: visible;
+}
+
+.quotation-form-page .quotation-section-header {
+    background: #fff;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    padding: 0.875rem 1.25rem;
+}
+
+.quotation-form-page .quotation-section-header h5,
+.quotation-form-page .quotation-section-header h6 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #071d3e;
+    margin: 0;
+}
+
+.quotation-form-page .quotation-section-header .section-icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 0.5rem;
+    color: #6571ff;
+    vertical-align: -3px;
+}
+
+.quotation-form-page .form-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #4a5568;
+    margin-bottom: 0.35rem;
+}
+
+.quotation-form-page .quotation-number-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 0.5rem 0.75rem;
+    background: #fff;
+    border: 1px dashed #c5ccd8;
+    border-radius: 0.375rem;
+    color: #071d3e;
+}
+
+.quotation-form-page .quotation-currency-col {
+    min-width: 80px;
+    max-width: 120px;
+}
+
+.quotation-form-page .quotation-currency-select {
+    font-weight: 600;
+    text-align: center;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+}
+
+.quotation-form-page .quotation-currency-col .select2-container .select2-selection--single {
+    text-align: center;
+}
+
+.quotation-form-page .quotation-currency-col .select2-container .select2-selection__rendered {
+    padding-left: 0.35rem;
+    padding-right: 1.5rem;
+    font-weight: 600;
+}
+
+.quotation-form-page .quotation-client-row {
+    background: #f8f9fc;
+    border: 1px solid rgba(7, 29, 62, 0.08);
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+}
+
+.quotation-form-page .quotation-items-table-wrap {
+    overflow-x: auto;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: #c5ccd8 #f1f3f8;
+}
+
+.quotation-form-page .quotation-items-table-wrap::-webkit-scrollbar {
+    height: 8px;
+}
+
+.quotation-form-page .quotation-items-table-wrap::-webkit-scrollbar-track {
+    background: #f1f3f8;
+}
+
+.quotation-form-page .quotation-items-table-wrap::-webkit-scrollbar-thumb {
+    background: #c5ccd8;
+    border-radius: 4px;
+}
+
+.quotation-form-page .quotation-items-table-wrap::-webkit-scrollbar-thumb:hover {
+    background: #9aa5b5;
+}
+
+.quotation-form-page .quotation-items-table {
+    width: 100%;
+    min-width: 1120px;
+    table-layout: fixed;
+    margin-bottom: 0;
+}
+
+.quotation-form-page .quotation-items-table thead th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #6c757d;
+    background: #f8f9fc;
+    border-bottom-width: 1px;
+    white-space: nowrap;
+    vertical-align: middle;
+    padding: 0.75rem 1rem;
+}
+
+.quotation-form-page .quotation-items-table tbody td {
+    vertical-align: middle;
+    padding: 0.875rem 1rem;
+    border-color: #eef1f6;
+}
+
+.quotation-form-page .quotation-items-table .quotation-col-product {
+    width: 340px;
+    min-width: 340px;
+}
+
+.quotation-form-page .quotation-items-table .quotation-line-desc {
+    background: #fafbfc;
+}
+
+.quotation-form-page .quotation-items-table .quotation-col-qty {
+    width: 120px;
+    min-width: 120px;
+}
+
+.quotation-form-page .quotation-items-table .quotation-col-money {
+    width: 140px;
+    min-width: 140px;
+}
+
+.quotation-form-page .quotation-items-table .quotation-col-tax {
+    width: 110px;
+    min-width: 110px;
+}
+
+.quotation-form-page .quotation-items-table .quotation-col-action {
+    width: 70px;
+    min-width: 70px;
+}
+
+.quotation-form-page .quotation-items-table .quotation-col-product .form-control,
+.quotation-form-page .quotation-items-table .quotation-col-product .select2-container {
+    max-width: 100%;
+}
+
+.quotation-form-page .quotation-items-table tbody tr.product-row:hover {
+    background-color: #fafbfd;
+}
+
+.quotation-form-page .quotation-items-table .form-control[readonly] {
+    background-color: #f1f3f8;
+    color: #374151;
+    font-weight: 500;
+}
+
+.quotation-form-page .quotation-items-footer {
+    background: #fafbfc;
+}
+
+.quotation-form-page .quotation-summary-sticky {
+    position: sticky;
+    top: 5.5rem;
+    z-index: 10;
+}
+
+.quotation-form-page .quotation-summary-card {
+    border: 1px solid rgba(7, 29, 62, 0.12);
+    box-shadow: 0 4px 14px rgba(7, 29, 62, 0.08);
+}
+
+.quotation-form-page .quotation-summary-card .card-header {
+    background: #071d3e;
+    color: #fff;
+    border: 0;
+    padding: 1rem 1.25rem;
+}
+
+.quotation-form-page .quotation-summary-card .card-header h5 {
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.quotation-form-page .quotation-summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    font-size: 0.9rem;
+    border-bottom: 1px solid #eef1f6;
+}
+
+.quotation-form-page .quotation-summary-row:last-child {
+    border-bottom: 0;
+}
+
+.quotation-form-page .quotation-summary-row .summary-label {
+    color: #6c757d;
+}
+
+.quotation-form-page .quotation-summary-row .summary-value {
+    font-weight: 600;
+    color: #212529;
+    font-variant-numeric: tabular-nums;
+}
+
+.quotation-form-page .quotation-grand-total-box {
+    background: linear-gradient(135deg, #071d3e 0%, #0d2d5c 100%);
+    color: #fff;
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+    margin-top: 0.5rem;
+}
+
+.quotation-form-page .quotation-grand-total-box .grand-label {
+    font-size: 0.8rem;
+    opacity: 0.85;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.quotation-form-page .quotation-grand-total-box .grand-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    box-shadow: none;
+    outline: none;
+}
+
+.quotation-form-page .quotation-grand-total-box .grand-value:focus {
+    box-shadow: none;
+}
+
+.quotation-form-page .quotation-grand-total-box .balance-value {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.quotation-form-page .quotation-summary-card .form-control[readonly] {
+    background: #f8f9fc;
+    font-weight: 600;
+    text-align: right;
+}
+
+.quotation-form-page .quotation-quick-actions .btn {
+    font-size: 0.8125rem;
+}
+
+.quotation-form-page .quotation-form-actions-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin: 1.5rem -0.5rem 0;
+    padding: 0.875rem 1.25rem;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06);
+    border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.quotation-form-page .quotation-form-actions-bar .btn-lg {
+    min-width: 140px;
+}
+
+.quotation-form-page .payment-details-collapse .card-body {
+    background: #fafbfc;
+}
+
+@media (max-width: 991.98px) {
+    .quotation-form-page .quotation-summary-sticky {
+        position: static;
+    }
+}

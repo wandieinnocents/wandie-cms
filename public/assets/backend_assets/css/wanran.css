@@ -1,0 +1,841 @@
+/* Frontend theme tokens (match public site) */
+:root {
+  --wr-primary: #00c194;
+  --wr-primary-dark: #00a376;
+  --wr-primary-light: #50ffe4;
+  --wr-primary-rgb: 0, 193, 148;
+  --wr-navy: #082039;
+  --wr-navy-mid: #0e2e50;
+  --wr-navy-deep: #061525;
+  --bs-primary: #00c194;
+  --bs-primary-rgb: 0, 193, 148;
+  --bs-link-color: #00c194;
+  --bs-link-hover-color: #00a376;
+}
+
+/* add required after all labels as an * */
+label.required::after {
+  content: " *";
+  color: red;
+  font-weight: bold;
+}
+
+.light_blue_text {
+  color: var(--wr-primary);
+}
+
+.light_blue_bg {
+  background-color: var(--wr-primary);
+  color: #ffffff;
+}
+
+.dark_blue_text {
+  color: var(--wr-navy);
+}
+
+.dark_blue_bg {
+  background-color: var(--wr-navy);
+  color: #ffffff;
+}
+
+.light_blue_border_bottom {
+  border-bottom: 5px solid var(--wr-primary);
+}
+
+.dark_blue_border_bottom {
+  border-bottom: 5px solid var(--wr-navy);
+}
+
+/* ---------- Sidebar: frontend teal/navy theme ---------- */
+/* NobleUI paints .sidebar-body — must override that node, not only .sidebar */
+.sidebar-dark .sidebar,
+.sidebar-dark .sidebar .sidebar-body {
+  background: linear-gradient(180deg, #082039 0%, #061525 100%) !important;
+  border-right: 1px solid rgba(0, 193, 148, 0.12) !important;
+}
+
+.sidebar-dark .sidebar .sidebar-header {
+  background: #082039 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-right: 1px solid rgba(0, 193, 148, 0.12) !important;
+}
+
+.sidebar-dark .sidebar .sidebar-header .sidebar-brand {
+  color: #ffffff !important;
+  letter-spacing: 0.04em;
+  font-size: 21px; /* theme default is 25px */
+}
+
+.sidebar-dark .sidebar .sidebar-header .sidebar-brand span {
+  color: #00c194 !important;
+}
+
+.sidebar-dark .sidebar .sidebar-header .sidebar-toggler span {
+  background: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Menu list: the theme pads it 25px on every side, which pushed the items towards the middle. */
+.sidebar-dark .sidebar .sidebar-body > .nav {
+  padding: 14px 8px 40px 8px !important;
+}
+
+/* Top-level items only (">" keeps these off the dropdown links below) */
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item > .nav-link {
+  color: rgba(255, 255, 255, 0.72) !important;
+  border-radius: 10px !important;
+  margin: 2px 0 !important;
+  /* 12px to icon + 16px icon + 8px gap = 36px before label */
+  padding: 0.45rem 2rem 0.45rem 36px !important;
+  height: auto !important;
+  min-height: 38px;
+  position: relative;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item > .nav-link .link-icon,
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item > .nav-link .link-title,
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item > .nav-link .link-arrow {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item > .nav-link .link-icon {
+  color: rgba(255, 255, 255, 0.55) !important;
+  left: 12px !important;
+  top: 50% !important;
+  transform: translateY(-50%);
+}
+
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item > .nav-link .link-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Kill theme's default ~30px margin that created the huge gap */
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item > .nav-link .link-title {
+  margin-left: 0 !important;
+}
+
+/* Dropdown chevron: small, muted, turns when open */
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item > .nav-link .link-arrow {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: 0 !important;
+  transform: translateY(-50%);
+  transition: transform 0.2s ease;
+  opacity: 0.6;
+}
+
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item > .nav-link[aria-expanded="true"] .link-arrow {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item > .nav-link:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #ffffff !important;
+}
+
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item > .nav-link:hover .link-icon,
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item > .nav-link:hover .link-title {
+  color: #00c194 !important;
+}
+
+/* Active: subtle tint + left accent bar (no full bright fill) */
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item.active > .nav-link {
+  background: rgba(0, 193, 148, 0.12) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item.active > .nav-link .link-icon,
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item.active > .nav-link .link-title {
+  color: #00c194 !important;
+  font-weight: 500;
+}
+
+.sidebar .sidebar-body > .nav > .nav-item.active > .nav-link::before {
+  content: "" !important;
+  display: block !important;
+  width: 3px !important;
+  height: 60% !important;
+  background: #00c194 !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 50% !important;
+  transform: translateY(-50%);
+  border-radius: 0 3px 3px 0;
+}
+
+.sidebar-dark .sidebar .sidebar-body > .nav > .nav-item:last-child > .nav-link {
+  margin-top: 0.75rem !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- Sidebar dropdowns: plain text links, no fills ---------- */
+.sidebar-dark .sidebar .sidebar-body .nav.sub-menu {
+  background: transparent !important;
+  margin: 2px 0 6px 19px !important;
+  padding: 0 0 0 16px !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-dark .sidebar .sidebar-body .nav.sub-menu .nav-item .nav-link {
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.6) !important;
+  font-size: 0.8125rem;
+  height: auto !important;
+  min-height: 0;
+  margin: 0 !important;
+  padding: 0.3rem 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transition: color 0.2s ease;
+}
+
+.sidebar-dark .sidebar .sidebar-body .nav.sub-menu .nav-item .nav-link::before {
+  display: none !important;
+}
+
+.sidebar-dark .sidebar .sidebar-body .nav.sub-menu .nav-item .nav-link:hover {
+  color: #ffffff !important;
+  margin-left: 0 !important;
+}
+
+.sidebar-dark .sidebar .sidebar-body .nav.sub-menu .nav-item .nav-link.active {
+  color: #00c194 !important;
+  font-weight: 500;
+}
+
+/* Primary buttons / badges align with frontend */
+.btn-primary {
+  background-color: var(--wr-primary) !important;
+  border-color: var(--wr-primary) !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--wr-primary-dark) !important;
+  border-color: var(--wr-primary-dark) !important;
+}
+
+.btn-outline-primary {
+  color: var(--wr-primary) !important;
+  border-color: var(--wr-primary) !important;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus {
+  background-color: var(--wr-primary) !important;
+  color: #ffffff !important;
+}
+
+.text-primary {
+  color: var(--wr-primary) !important;
+}
+
+.bg-primary {
+  background-color: var(--wr-primary) !important;
+}
+
+/* ---------- Dashboard metric cards (loans + projects blend) ---------- */
+.page-content .dashboard-card,
+.dashboard-card {
+  border: none !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 14px rgba(8, 32, 57, 0.08) !important;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  overflow: hidden;
+  background: transparent !important;
+}
+
+.dashboard-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(8, 32, 57, 0.12) !important;
+}
+
+.page-content .metric-card,
+.metric-card {
+  background: linear-gradient(135deg, #0e2e50 0%, #082039 100%) !important;
+  color: #ffffff !important;
+  border-radius: 14px !important;
+  padding: 1.25rem 1.35rem !important;
+  height: 100%;
+  min-height: 120px;
+}
+
+.metric-card.primary {
+  background: linear-gradient(135deg, #00c194 0%, #00a376 100%) !important;
+}
+
+.metric-card.success {
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%) !important;
+}
+
+.metric-card.info {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%) !important;
+}
+
+.metric-card.warning {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%) !important;
+}
+
+.metric-card.danger {
+  background: linear-gradient(135deg, #fa709a 0%, #fee140 100%) !important;
+}
+
+.metric-card.teal {
+  background: linear-gradient(135deg, #00c194 0%, #07c196 55%, #00a376 100%) !important;
+}
+
+.metric-card.navy {
+  background: linear-gradient(135deg, #0e2e50 0%, #082039 100%) !important;
+}
+
+.metric-card.purple {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+}
+
+.metric-card.cyan {
+  background: linear-gradient(135deg, #30cfd0 0%, #330867 100%) !important;
+}
+
+.metric-card h4,
+.metric-card .stat-number,
+.metric-card p {
+  color: #ffffff !important;
+}
+
+.metric-card .stat-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.metric-card .stat-number {
+  font-size: 1.55rem;
+  font-weight: 700;
+  margin-bottom: 0;
+  line-height: 1.2;
+  word-break: break-word;
+}
+
+.metric-card .stat-sub {
+  font-size: 0.78rem;
+  opacity: 0.8;
+  margin-top: 0.4rem;
+  margin-bottom: 0;
+}
+
+.metric-card .metric-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.metric-card .metric-icon svg,
+.metric-card .metric-icon i {
+  width: 20px;
+  height: 20px;
+  color: #ffffff;
+}
+
+.finance-card {
+  border: none;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(8, 32, 57, 0.08);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  height: 100%;
+}
+
+.finance-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 22px rgba(8, 32, 57, 0.1);
+}
+
+.finance-card .card-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.finance-card .finance-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 0;
+  word-break: break-word;
+}
+
+.finance-card .finance-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 193, 148, 0.1);
+  color: var(--wr-primary);
+}
+
+.finance-card .finance-icon.warning {
+  background: rgba(251, 188, 6, 0.15);
+  color: #d39e00;
+}
+
+.finance-card .finance-icon.info {
+  background: rgba(79, 172, 254, 0.15);
+  color: #4facfe;
+}
+
+.finance-card .finance-icon.danger {
+  background: rgba(255, 51, 102, 0.12);
+  color: #ff3366;
+}
+
+.chart-panel {
+  border: none;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(8, 32, 57, 0.08);
+  height: 100%;
+}
+
+.chart-panel .card-body {
+  min-height: 280px;
+}
+
+.chart-panel canvas {
+  max-height: 220px;
+}
+
+.filter-panel {
+  border: none !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  color: var(--wr-navy) !important;
+  box-shadow: 0 4px 14px rgba(8, 32, 57, 0.08) !important;
+  border-top: 3px solid var(--wr-primary) !important;
+}
+
+.filter-panel label {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--wr-navy) !important;
+}
+
+.filter-panel .text-muted,
+.filter-panel small {
+  color: #6c757d !important;
+}
+
+/* Search actions match Add Sale (btn-primary teal) */
+.filter-panel .btn-success,
+.filter-panel button[type="submit"] {
+  background-color: var(--wr-primary) !important;
+  border-color: var(--wr-primary) !important;
+  color: #ffffff !important;
+}
+
+.filter-panel .btn-success:hover,
+.filter-panel .btn-success:focus,
+.filter-panel button[type="submit"]:hover,
+.filter-panel button[type="submit"]:focus {
+  background-color: var(--wr-primary-dark) !important;
+  border-color: var(--wr-primary-dark) !important;
+  color: #ffffff !important;
+}
+
+.dashboard-greeting .accent {
+  color: var(--wr-primary);
+}
+
+.dashboard-greeting .muted-title {
+  color: var(--wr-navy);
+}
+
+.navbar-content {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.navbar-page-greeting {
+  min-width: 0;
+  flex: 1 1 auto;
+  padding-right: 1rem;
+}
+
+.navbar-page-greeting .dashboard-greeting {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.92rem;
+  line-height: 1.2;
+  margin: 0;
+  color: var(--wr-navy);
+}
+
+.navbar-page-greeting .dashboard-greeting .greeting-name {
+  flex: 0 0 auto;
+}
+
+.navbar-page-greeting .dashboard-greeting .accent {
+  color: var(--wr-primary);
+  font-weight: 600;
+}
+
+.navbar-page-greeting .dashboard-greeting .muted-title {
+  color: #6c757d;
+  font-weight: 400;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.navbar-page-greeting .dashboard-greeting .muted-title::before {
+  content: "· ";
+}
+
+/* Compact dashboard period filter (no card) */
+.dashboard-period-filter {
+  min-width: min(100%, 280px);
+  flex: 1 1 auto;
+}
+
+/* Filter + action buttons toolbar */
+.dashboard-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.dashboard-action-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+}
+
+.dashboard-action-btns .btn {
+  white-space: nowrap;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.25;
+}
+
+.dashboard-period-filter .period-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dashboard-period-filter .period-select-col {
+  flex: 0 1 170px;
+  min-width: 150px;
+}
+
+.dashboard-period-filter .period-search-col {
+  flex: 0 0 auto;
+}
+
+.dashboard-period-filter .period-date-col {
+  flex: 0 1 160px;
+  min-width: 140px;
+}
+
+.dashboard-period-filter .period-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.dashboard-period-filter .period-field .form-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dashboard-period-filter .period-tip-icon {
+  display: inline-flex;
+  color: var(--wr-primary);
+  cursor: help;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.dashboard-period-filter .period-tip-icon svg,
+.dashboard-period-filter .period-tip-icon i {
+  width: 14px;
+  height: 14px;
+}
+
+/* Match native select/date inputs to default button height */
+.dashboard-period-filter .form-select,
+.dashboard-period-filter .form-control {
+  height: calc(1.5em + 0.75rem + 2px);
+  min-height: calc(1.5em + 0.75rem + 2px);
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.dashboard-period-filter .select2-container .select2-selection--single {
+  height: calc(1.5em + 0.75rem + 2px) !important;
+  min-height: calc(1.5em + 0.75rem + 2px) !important;
+  padding-top: 0 !important;
+  display: flex;
+  align-items: center;
+}
+
+.dashboard-period-filter .select2-container .select2-selection__rendered {
+  line-height: 1.5 !important;
+  padding-left: 0.75rem;
+}
+
+.dashboard-period-filter .select2-container .select2-selection__arrow {
+  height: 100% !important;
+  top: 0 !important;
+}
+
+/* Tablet */
+@media (max-width: 991.98px) {
+  .navbar-page-greeting {
+    padding-right: 0.5rem;
+  }
+
+  .navbar-page-greeting .dashboard-greeting {
+    font-size: 0.82rem;
+  }
+
+  .dashboard-action-btns .btn {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/* Mobile: keep greeting visible; free space by hiding company label */
+@media (max-width: 767.98px) {
+  .navbar:has(.navbar-page-greeting) {
+    height: auto;
+    min-height: 60px;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    align-items: center;
+  }
+
+  .navbar-content:has(.navbar-page-greeting) .navbar-nav {
+    display: none;
+  }
+
+  .navbar-page-greeting {
+    display: block;
+    padding-right: 0;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Two clean lines: name, then performance text */
+  .navbar-page-greeting .dashboard-greeting {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    white-space: normal;
+    overflow: visible;
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
+
+  .navbar-page-greeting .dashboard-greeting .greeting-name {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .navbar-page-greeting .dashboard-greeting .muted-title {
+    display: block;
+    width: 100%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+
+  .navbar-page-greeting .dashboard-greeting .muted-title::before {
+    content: none;
+  }
+
+  .dashboard-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dashboard-period-filter {
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* Select + Search on one full-width row */
+  .dashboard-period-filter .period-filter-row {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .dashboard-period-filter .period-select-col {
+    flex: 1 1 auto;
+    min-width: 0;
+    order: 1;
+  }
+
+  .dashboard-period-filter .period-search-col {
+    flex: 0 0 auto;
+    order: 2;
+  }
+
+  .dashboard-period-filter .period-date-col {
+    flex: 1 1 100%;
+    min-width: 0;
+    order: 3;
+  }
+
+  .dashboard-period-filter .period-search-col .btn {
+    white-space: nowrap;
+  }
+
+  /* Action buttons on the next full-width row */
+  .dashboard-action-btns {
+    width: 100%;
+    order: 2;
+  }
+
+  .dashboard-action-btns .btn {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-width: 140px;
+    white-space: nowrap;
+  }
+}
+
+.hover-shadow:hover {
+  box-shadow: 0 6px 16px rgba(8, 32, 57, 0.1);
+  border-color: rgba(0, 193, 148, 0.35) !important;
+}
+
+/* Menu section headings: dashboard navy */
+.card-header h6 {
+  color: var(--wr-navy) !important;
+  font-weight: 600;
+}
+
+.card-header h6 svg,
+.card-header h6 i {
+  color: var(--wr-navy) !important;
+  stroke: var(--wr-navy) !important;
+}
+
+/* Menu hub option links: black, regular weight (headings stay bold) */
+a.menu-option-link,
+a.menu-option-link h6 {
+  color: #212529 !important;
+  font-weight: 400 !important;
+}
+
+a.menu-option-link .flex-shrink-0:first-child svg,
+a.menu-option-link .flex-shrink-0:first-child i {
+  color: #212529 !important;
+  stroke: #212529 !important;
+}
+
+a.menu-option-link .text-muted,
+a.menu-option-link .text-muted svg {
+  color: #6c757d !important;
+  stroke: #6c757d !important;
+}
+
+a.menu-option-link:hover h6 {
+  color: #000 !important;
+}
+
+/* Website module listings: columns fill the row, with the ID narrow and the actions flush right. */
+.cms-table { width: 100%; }
+.cms-table th, .cms-table td { vertical-align: middle; }
+.cms-table th:first-child, .cms-table td:first-child { width: 70px; }
+.cms-table th:last-child, .cms-table td:last-child { width: 1%; text-align: right; white-space: nowrap; }
+.cms-table td:last-child > .d-flex { justify-content: flex-end; flex-wrap: nowrap !important; }
+.cms-table td[colspan] { width: auto; text-align: center; }
+.cms-table { counter-reset: cms-row; }
+.cms-row-number::before { counter-increment: cms-row; content: counter(cms-row); }
+
+/* Project activities: form rows */
+.activity-section { padding-top: 16px; border-top: 1px solid #e9ecef; }
+.activity-section-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.activity-count { flex: none; padding: 3px 10px; border-radius: 999px; background: rgba(var(--bs-primary-rgb), .12); color: var(--bs-primary); font-size: .78rem; font-weight: 600; }
+.activity-row { position: relative; display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; padding: 16px 44px 16px 16px; border: 1px solid #e9ecef; border-radius: 8px; background: #fafbfc; }
+.activity-row:focus-within { border-color: var(--bs-primary); background: #fff; }
+.activity-row-number { flex: none; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-top: 1px; border-radius: 50%; background: var(--bs-primary); color: #fff; font-size: .8rem; font-weight: 600; }
+.activity-row-fields { flex: 1 1 auto; min-width: 0; }
+.activity-row-remove { position: absolute; top: 10px; right: 10px; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #7987a1; }
+.activity-row-remove:hover, .activity-row-remove:focus-visible { background: rgba(255, 51, 102, .1); color: #ff3366; }
+.activity-row-remove svg { width: 16px; height: 16px; }
+.activity-empty { margin-bottom: 12px; padding: 16px; border-radius: 8px; background: #fafbfc; text-align: center; }
+.activity-add { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border: 1px dashed var(--bs-primary); border-radius: 8px; background: transparent; color: var(--bs-primary); font-weight: 600; }
+.activity-add:hover, .activity-add:focus-visible { background: rgba(var(--bs-primary-rgb), .08); }
+.activity-add svg { width: 16px; height: 16px; }
+
+/* Project activities: details page timeline */
+.activity-timeline { margin: 0; padding: 0; list-style: none; }
+.activity-timeline-item { position: relative; display: flex; gap: 14px; padding-bottom: 22px; }
+.activity-timeline-item:last-child { padding-bottom: 0; }
+.activity-timeline-item:not(:last-child)::before { content: ""; position: absolute; top: 32px; bottom: 0; left: 15px; width: 2px; background: #e9ecef; }
+.activity-timeline-dot { flex: none; z-index: 1; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bs-primary); color: #fff; font-size: .82rem; font-weight: 600; }
+.activity-timeline-body { flex: 1 1 auto; min-width: 0; padding-top: 5px; }
+.activity-timeline-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.activity-timeline-heading h6 { font-size: .98rem; overflow-wrap: anywhere; }
+.activity-timeline-date { display: inline-flex; align-items: center; gap: 5px; color: #7987a1; font-size: .82rem; white-space: nowrap; }
+.activity-timeline-date svg { width: 14px; height: 14px; }
+.activity-timeline-text { margin: 6px 0 0; color: #5b6b7f; line-height: 1.6; overflow-wrap: anywhere; }
+.activity-none { padding: 28px 16px; border: 1px dashed #dfe3ea; border-radius: 8px; color: #7987a1; text-align: center; }
+.activity-none svg { width: 24px; height: 24px; margin-bottom: 8px; }
+
+/* Select2 single selects match the height and text alignment of normal inputs
+   (.form-control / .form-select: calc(2.25rem + 2px)). !important wins over the
+   inline heights some older pages still set from their own scripts. */
+.select2-container .select2-selection--single {
+    height: calc(2.25rem + 2px) !important;
+    padding-top: 0 !important;
+    display: flex;
+    align-items: center;
+}
+.select2-container .select2-selection--single .select2-selection__rendered {
+    padding-left: .8rem;
+    padding-right: 2.2rem;
+    font-size: .875rem;
+    line-height: 1.5;
+}
+.select2-container .select2-selection--single .select2-selection__arrow {
+    top: 0 !important;
+    height: 100% !important;
+    right: 6px;
+}

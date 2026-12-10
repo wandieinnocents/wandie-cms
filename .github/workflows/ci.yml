@@ -1,0 +1,54 @@
+name: Laravel CI/CD
+
+# Push trigger disabled for now (GitHub Actions billing/spending limit).
+# Restore later with:
+# on:
+#   push:
+#     branches:
+#       - main
+#   workflow_dispatch:
+on:
+  workflow_dispatch: # manual only — push disabled for now
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout the repository code
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      # Set up PHP environment
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.0.2'
+          extensions: mbstring, intl, bcmath, gd, pdo_mysql, zip, xml
+          tools: composer
+
+      # Install dependencies
+      - name: Install Dependencies
+        run: composer update --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
+      # Deploy to VPS
+      - name: Deploy to VPS
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          APP_DIR: ${{ secrets.APP_DIR }}
+        run: |
+          echo "$SSH_PRIVATE_KEY" > private_key.pem
+          chmod 600 private_key.pem
+          ssh -i private_key.pem -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
+            cd $APP_DIR
+            git pull origin main
+            composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+            php artisan migrate --force
+            php artisan cache:clear
+            php artisan config:cache
+            php artisan route:cache
+            php artisan view:clear
+            php artisan queue:restart
+          EOF
