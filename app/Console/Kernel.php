@@ -10,13 +10,13 @@ class Kernel extends ConsoleKernel
     /**
      * Define the application's command schedule.
      *
-     * @param  \Illuminate\Console\Scheduling\Schedule  $schedule
      * @return void
      */
     protected function schedule(Schedule $schedule)
     {
-        //schedule all ur commands here
-        // $schedule->command('inspire')->hourly();
+        // Platform maintenance (needs the scheduler cron: * * * * * php artisan schedule:run).
+        $schedule->command('tenants:backup --all')->dailyAt('02:00')->withoutOverlapping()->onOneServer();
+        $schedule->command('tenants:usage')->hourly()->withoutOverlapping();
     }
 
     /**

@@ -41,14 +41,15 @@
 
 
                     <div class="white-box">
-                        {!! Form::open(['route' => 'roles.store', 'method' => 'POST']) !!}
+                        <form method="POST" action="{{ route('roles.store') }}">
+    @csrf
                         <input type="hidden" name="created_by" value="{{ $logged_in_user_id }}" class="form-control">
 
                         <div class="row">
                             <div class="col-xs-12 col-sm-12 col-md-12">
                                 <div class="form-group">
                                     <label for=""> Role name </label>
-                                    {{ Form::text('name', null, ['class' => 'form-control compulsory']) }}
+                                    <input type="text" name="name" value="{{ old('name', null) }}" class="form-control compulsory">
 
 
                                 </div>
@@ -119,7 +120,7 @@
                                                                 @foreach ($permission as $item)
                                                                     <div class="col-sm-4">
 
-                                                                        {{ Form::checkbox('permission[]', $item->id, false, ['class' => "permission{$category->id}"]) }}
+                                                                        <input type="checkbox" name="permission[]" value="{{ $item->id }}" class="permission{{ $category->id }}">
                                                                         {{ $item->description }} <br>
 
                                                                     </div>
@@ -145,7 +146,7 @@
                                 </div>
                             </div>
                         </div>
-                        {!! Form::close() !!}
+                        </form>
                     </div>
                 </div>
             </div>

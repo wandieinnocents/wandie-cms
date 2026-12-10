@@ -4,19 +4,23 @@ namespace App\Http\Controllers\BackEnd\TeamMemberCategories;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\TeamMemberCategoryRequest;
 use App\Models\TeamMemberCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class TeamMemberCategoryController extends Controller
 {
     use ManagesCmsRecords;
 
     protected string $modelClass = TeamMemberCategory::class;
+
     protected string $viewPath = 'backend.pages_backend.team_member_categories';
+
     protected string $routeBase = 'cms.team_member_categories';
+
     protected string $label = 'Team Member Category';
+
     protected array $uploadFields = ['image'];
 
     public function __construct()
@@ -59,26 +63,17 @@ class TeamMemberCategoryController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(TeamMemberCategoryRequest $request)
     {
         $id = null;
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:team_member_categories,slug'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/team_member_categories', []);
 
-        $record = new TeamMemberCategory();
+        $record = new TeamMemberCategory;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -103,20 +98,11 @@ class TeamMemberCategoryController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(TeamMemberCategoryRequest $request, $id)
     {
         $record = TeamMemberCategory::findOrFail($id);
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:team_member_categories,slug,'.$id],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

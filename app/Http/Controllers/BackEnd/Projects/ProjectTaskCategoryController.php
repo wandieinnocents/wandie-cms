@@ -2,20 +2,32 @@
 
 namespace App\Http\Controllers\BackEnd\Projects;
 
+use App\Http\Controllers\Concerns\RequiresPermissions;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Services\Projects\ProjectTaskService;
 use App\Services\Projects\ProjectTaskCategoryService;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class ProjectTaskCategoryController extends Controller
 {
-    public function __construct(protected ProjectTaskCategoryService $projectTaskCategoryService){
+    use RequiresPermissions;
+
+    public function __construct(protected ProjectTaskCategoryService $projectTaskCategoryService)
+    {
+        $this->requirePermissions([
+            'project-task-category-list' => ['index'],
+            'project-task-category-create' => ['create', 'store'],
+            'project-task-category-show' => ['show'],
+            'project-task-category-edit' => ['edit', 'update'],
+            'project-task-category-delete' => ['destroy'],
+        ]);
 
     }
+
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -26,13 +38,14 @@ class ProjectTaskCategoryController extends Controller
             'project_task_categories' => $project_task_categories,
             'users_array' => $users_array,
         ];
+
         return view('backend.pages_backend.project_task_categories.index', $data);
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -42,12 +55,12 @@ class ProjectTaskCategoryController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request)
     {
         $project_task_category = $this->projectTaskCategoryService->store_project_task_category($request);
+
         return redirect()->route('project_task_categories.index')->with('messagesave', 'Project task category created successfully.');
     }
 
@@ -55,7 +68,7 @@ class ProjectTaskCategoryController extends Controller
      * Display the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function show($id)
     {
@@ -66,7 +79,7 @@ class ProjectTaskCategoryController extends Controller
      * Show the form for editing the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit($id)
     {
@@ -77,19 +90,20 @@ class ProjectTaskCategoryController extends Controller
             'project_task_category' => $project_task_category,
             'users_array' => $users_array,
         ];
+
         return view('backend.pages_backend.project_task_categories.edit', $data);
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function update(Request $request, $id)
     {
         $project_task_category = $this->projectTaskCategoryService->update_project_task_category($request, $id);
+
         return redirect()->route('project_task_categories.index')->with('messageupdate', 'Project task category updated successfully.');
     }
 
@@ -97,11 +111,12 @@ class ProjectTaskCategoryController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy($id)
     {
         $project_task_category = $this->projectTaskCategoryService->delete_project_task_category($id);
+
         return redirect()->route('project_task_categories.index')->with('messagedelete', 'Project task category deleted successfully.');
     }
 }

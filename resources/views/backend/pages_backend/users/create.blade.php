@@ -40,8 +40,8 @@
 
     {{-- ADD USER FORM --}}
 
-    {!! Form::open(['route' => 'users.store', 'method' => 'POST']) !!}
-    {{ csrf_field() }}
+    <form method="POST" action="{{ route('users.store') }}">
+    @csrf
     <input type="hidden" name="created_by" value="{{ $logged_in_user_id }}" class="form-control">
 
     <div class="card">
@@ -52,7 +52,7 @@
                     <div class="col">
                         <div class="form-group">
                             <label for="" class="form-label">First Name</label>
-                            {!! Form::text('first_name', null, ['placeholder' => '', 'class' => 'form-control']) !!}
+                            <input type="text" name="first_name" value="{{ old('first_name', null) }}" placeholder="" class="form-control">
                             @if ($errors->has('first_name'))
                                 {{-- <span class="text-danger text-left">{{ $errors->first('first_name') }}</span> --}}
                                 <div class="alert alert-danger mt-3" role="alert">
@@ -75,7 +75,7 @@
                     <div class="col">
                         <div class="form-group">
                             <label for="" class="form-label">Last Name</label>
-                            {!! Form::text('last_name', null, ['placeholder' => '', 'class' => 'form-control']) !!}
+                            <input type="text" name="last_name" value="{{ old('last_name', null) }}" placeholder="" class="form-control">
                             @if ($errors->has('last_name'))
                                 {{-- <span class="text-danger text-left">{{ $errors->first('last_name') }}</span> --}}
                                 <div class="alert alert-danger mt-3" role="alert">
@@ -97,7 +97,7 @@
                     <div class="col">
                         <div class="form-group">
                             <label for="" class="form-label">User Name</label>
-                            {!! Form::text('username', null, ['placeholder' => '', 'class' => 'form-control']) !!}
+                            <input type="text" name="username" value="{{ old('username', null) }}" placeholder="" class="form-control">
                             @if ($errors->has('username'))
                                 <div class="alert alert-danger mt-3" role="alert">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
@@ -118,7 +118,7 @@
                     <div class="col">
                         <div class="form-group">
                             <label for="" class="form-label">Phone</label>
-                            {!! Form::text('phone', null, ['placeholder' => '', 'class' => 'form-control']) !!}
+                            <input type="text" name="phone" value="{{ old('phone', null) }}" placeholder="" class="form-control">
                             @if ($errors->has('phone'))
                                 <div class="alert alert-danger mt-3" role="alert">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
@@ -141,7 +141,7 @@
                         <div class="form-group">
                             <label for="" class="form-label">Email</label>
 
-                            {!! Form::text('email', null, ['placeholder' => '', 'class' => 'form-control']) !!}
+                            <input type="text" name="email" value="{{ old('email', null) }}" placeholder="" class="form-control">
                             @if ($errors->has('email'))
                                 {{-- <span class="text-danger text-left">{{ $errors->first('email') }}</span> --}}
                                 <div class="alert alert-danger mt-3" role="alert">
@@ -216,7 +216,7 @@
                     <div class="col">
                         <div class="form-group">
                             <label for="" class="form-label">Pin</label>
-                            {!! Form::password('pin', ['placeholder' => '', 'class' => 'form-control']) !!}
+                            <input type="password" name="pin" placeholder="" class="form-control">
 
                             @if ($errors->has('pin'))
                                 <div class="alert alert-danger mt-3" role="alert">
@@ -240,7 +240,7 @@
 
                             <label for="" class="form-label">Password</label>
 
-                            {!! Form::password('password', ['placeholder' => '', 'class' => 'form-control']) !!}
+                            <input type="password" name="password" placeholder="" class="form-control">
                             @if ($errors->has('password'))
                                 {{-- <span class="text-danger text-left">{{ $errors->first('password') }}</span> --}}
                                 <div class="alert alert-danger mt-3" role="alert">
@@ -263,7 +263,7 @@
                         <div class="form-group">
 
                             <label for="" class="form-label">Confirm Password</label>
-                            {!! Form::password('confirm-password', ['placeholder' => '', 'class' => 'form-control']) !!}
+                            <input type="password" name="confirm-password" placeholder="" class="form-control">
 
                             <br>
                         </div>
@@ -274,7 +274,11 @@
 
                             <label for="" class="form-label">Role</label>
 
-                            {!! Form::select('roles[]', $roles, [], ['class' => 'form-control', 'multiple']) !!}
+                            <select name="roles[]" class="form-control" multiple>
+    @foreach ($roles as $optionValue => $optionLabel)
+        <option value="{{ $optionValue }}" @selected(in_array($optionValue, (array) old('roles', [])))>{{ $optionLabel }}</option>
+    @endforeach
+</select>
                             @if ($errors->has('roles'))
                                 {{-- <span class="text-danger text-left">{{ $errors->first('roles') }}</span> --}}
                                 <div class="alert alert-danger mt-3" role="alert">
@@ -327,7 +331,7 @@
                     </button>
                 </div>
 
-                {!! Form::close() !!}
+                </form>
             </div>
         </div>
     </div>

@@ -2,28 +2,36 @@
 
 namespace App\Http\Controllers\BackEnd\Stores;
 
+use App\Http\Controllers\Concerns\RequiresPermissions;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Services\Stock\StockMovementService;
 use App\Models\Branch;
 use App\Models\Product;
+use App\Services\Stock\StockMovementService;
 use Barryvdh\DomPDF\Facade\Pdf as DomPDF;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 class StockMovementController extends Controller
 {
+    use RequiresPermissions;
+
     protected $stockMovementService;
 
     public function __construct(StockMovementService $stockMovementService)
     {
+        $this->requirePermissions([
+            'view-stock-movements' => ['index', 'print'],
+        ]);
+
         $this->stockMovementService = $stockMovementService;
     }
 
     /**
      * Display a listing of stock movements.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index(Request $request)
     {
@@ -42,7 +50,7 @@ class StockMovementController extends Controller
                 'movement_type' => $request->movement_type,
                 'date_from' => $request->date_from,
                 'date_to' => $request->date_to,
-            ]
+            ],
         ];
 
         return view('backend.pages_backend.stores.stock_movements.index', $data);
@@ -52,7 +60,7 @@ class StockMovementController extends Controller
     {
         $movements = $this->stockMovementService->getStockMovements($request);
         $company_info = company_profile();
-        $generated_by = Auth::user()->first_name . " " . Auth::user()->last_name;
+        $generated_by = Auth::user()->first_name.' '.Auth::user()->last_name;
         $generated_at = Carbon::now()->format('d-m-Y H:i:s');
 
         $data = [
@@ -66,11 +74,11 @@ class StockMovementController extends Controller
                 'movement_type' => $request->movement_type,
                 'date_from' => $request->date_from,
                 'date_to' => $request->date_to,
-            ]
+            ],
         ];
 
-        //render pdf
-        $pdf_report = new DomPDF();
+        // render pdf
+        $pdf_report = new DomPDF;
         $html = view('backend.pages_backend.stores.stock_movements.print', $data)->render();
         $pdf_report = DomPDF::loadHtml($html);
         $pdf_report->setPaper('A4', 'landscape');
@@ -79,7 +87,7 @@ class StockMovementController extends Controller
             'isHtml5ParserEnabled' => true,
         ];
         DomPDF::setOptions($options);
-        return $pdf_report->stream('Stock Movement Report - ' . Carbon::now()->format('d-m-Y') . '.pdf', array('Attachment' => false));
+
+        return $pdf_report->stream('Stock Movement Report - '.Carbon::now()->format('d-m-Y').'.pdf', ['Attachment' => false]);
     }
 }
-

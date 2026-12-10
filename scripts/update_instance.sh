@@ -18,14 +18,9 @@ get_branch() {
     fi
 }
 
-# On some Windows/Git-Bash setups (e.g. Laravel Herd) the bare `composer`/`php`
-# commands aren't resolved from PATH even though composer.bat/php.bat are —
-# fall back to the .bat shims when the plain command isn't found so the
-# script keeps working there, while staying a no-op (uses the plain command)
-# on Linux/macOS.
+
 resolve_bin() {
     name="$1"
-    # Probe by actually invoking it — `command -v` is unreliable for .bat
     # shims when this script runs under `sh` (MSYS bash in POSIX mode).
     if "$name" --version >/dev/null 2>&1; then
         echo "$name"

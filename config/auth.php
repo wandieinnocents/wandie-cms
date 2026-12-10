@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\CentralUser;
+use App\Models\User;
+
 return [
 
     /*
@@ -55,11 +58,11 @@ return [
             'provider' => 'users',
         ],
 
-        // LEGACY JWT api guard - used only by the deprecated /api/v1 JWT endpoints.
-        'api' => [
-            'driver' => 'jwt',
-            'provider' => 'users',
-            'hash' => false,
+        // Platform API (/api/platform/v1, central domains only): Sanctum tokens of
+        // platform admins, stored in the central personal_access_tokens table.
+        'platform-api' => [
+            'driver' => 'sanctum',
+            'provider' => 'central_users',
         ],
     ],
 
@@ -83,12 +86,12 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => App\Models\User::class,
+            'model' => User::class,
         ],
 
         'central_users' => [
             'driver' => 'eloquent',
-            'model' => App\Models\CentralUser::class,
+            'model' => CentralUser::class,
         ],
     ],
 

@@ -20,7 +20,7 @@ class LoginController extends Controller
     {
         $request->session()->regenerate();
 
-        if ($user->hasRole('Super Admin') || $user->hasRole('Admin') || $user->hasRole('manager')) {
+        if ($user->isAdmin() || $user->hasRole('manager')) {
             return redirect('/admin/dashboard');
         }
 

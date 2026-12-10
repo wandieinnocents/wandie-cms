@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\Payments\Contracts\PaymentGateway;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Website\Shop\OrderService;
+use App\Services\Website\Shop\ShopUnavailable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -19,9 +21,10 @@ class PaymentController extends Controller
     /** Session key holding, per order number, the provider's payment page for this visitor. */
     private const SESSION_KEY = 'payment_pages';
 
-    public function __construct(private PaymentGatewayManager $gateways)
-    {
-    }
+    public function __construct(
+        private PaymentGatewayManager $gateways,
+        private OrderService $orders,
+    ) {}
 
     /**
      * Keeps the provider's payment page address for this visitor and returns our payment page,
@@ -62,7 +65,7 @@ class PaymentController extends Controller
         $provider = $this->provider($gateway);
         $order = $provider->findOrder($request);
         if (! $order) {
-            return $this->leaveFrame(route('thank-you', ['payment' => PaymentGateway::PENDING]));
+            return $this->leaveFrame($this->orders->afterPaymentUrl(null, PaymentGateway::PENDING));
         }
 
         try {
@@ -75,7 +78,8 @@ class PaymentController extends Controller
             session()->forget(self::SESSION_KEY.'.'.$order->order_number);
         }
 
-        return $this->leaveFrame(route('thank-you', ['payment' => $status, 'order' => $order->order_number]));
+        // Orders placed by a separate front-end go back to it (return_url); others to our thank-you page.
+        return $this->leaveFrame($this->orders->afterPaymentUrl($order, $status));
     }
 
     /**
@@ -108,18 +112,16 @@ class PaymentController extends Controller
     public function retry(string $orderNumber)
     {
         $order = Order::where('order_number', $orderNumber)->firstOrFail();
-        $provider = $this->gateways->find($order->payment_method);
-        abort_unless($provider, 404);
+        abort_unless($this->gateways->find($order->payment_method), 404);
 
         if ($order->payment_status === PaymentGateway::PAID) {
             return redirect()->route('thank-you', ['payment' => PaymentGateway::PAID, 'order' => $order->order_number]);
         }
-        abort_if($order->status === 'cancelled' || ! $this->gateways->availableAtCheckout($order->payment_method), 410, 'This order can no longer be paid online. Please contact us.');
 
         try {
-            return redirect(self::paymentPage($order, $provider->startPayment($order)));
-        } catch (\Throwable $e) {
-            Log::error('Retrying '.$provider->name().' payment failed for order '.$order->order_number.': '.$e->getMessage());
+            return redirect(self::paymentPage($order, $this->orders->restartPayment($order)));
+        } catch (ShopUnavailable $e) {
+            abort_if($e->status() === 410, 410, $e->getMessage());
 
             return redirect()->route('thank-you', ['payment' => PaymentGateway::FAILED, 'order' => $order->order_number]);
         }

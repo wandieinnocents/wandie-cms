@@ -72,7 +72,6 @@ CACHE_DRIVER=file               # switch to redis in phase 2
 
 # Platform admins are NOT configured here: edit database/seeders/PlatformAdminSeeder.php
 
-JWT_SECRET=...                  # only while the legacy JWT endpoints exist
 ```
 
 ## 3. First install
@@ -117,7 +116,7 @@ Order matters: central migrations first, because tenant code may depend on new c
 
 With many tenants, `tenants:migrate` takes a while (≈1 minute per **new** tenant on the full schema; seconds per tenant for incremental migrations). Run it before `up`, or make migrations backwards-compatible and run it after.
 
-> The existing `deploy.sh` and `.github/workflows/ci.yml` are **out of date**: they point at another app's path and run `composer update`. Replace them with the sequence above (roadmap phase 6).
+`deploy.sh` (in the repository root) runs exactly this sequence: `APP_DIR=/var/www/wandiecms/current bash deploy.sh`. The manual GitHub workflow `.github/workflows/ci.yml` runs it over SSH; `.github/workflows/tests.yml` runs Pint and the test suite against a MySQL service.
 
 ## 5. Queue worker (Supervisor)
 
@@ -139,26 +138,64 @@ One worker pool serves **all** tenants. Every job carries its tenant id, and `Qu
 ```cron
 * * * * * www-data cd /var/www/wandiecms/current && php artisan schedule:run >> /dev/null 2>&1
 ```
+Already scheduled (`app/Console/Kernel.php`): `tenants:backup --all` daily at 02:00 and `tenants:usage` hourly.
+
 A scheduled task that must run for every tenant has to loop over them explicitly:
 ```php
 $schedule->command('tenants:run my:command')->daily();
 ```
 
-## 7. Custom domains
+## 7. Custom domains and SSL
 
-1. The client points `www.client.com` (CNAME or A record) at the server.
-2. Attach the domain: in the console when creating the tenant, or via `$tenant->domains()->create(['domain' => 'www.client.com'])`.
-3. Issue a certificate for it. With Caddy on-demand TLS, restrict issuance to domains that exist in the central `domains` table.
+1. In the platform console (tenant page > Domains), add `www.client.com`. It is stored as **pending** with a verification token.
+2. The client adds the TXT record shown (`_wandie-verify.www.client.com` = `wandie-verify=<token>`) and points the domain at the server (CNAME to `PLATFORM_DNS_TARGET`, or an A record).
+3. Click **Verify**. When the TXT record is found, the domain goes live for that tenant.
+4. Certificates: Caddy issues them on demand, but only for hosts the platform serves. It asks `GET https://wandiecms.com/tls/ask?domain=<host>`, which answers 200 for central domains, tenant subdomains and verified custom domains, and 404 for anything else.
+
+Example Caddyfile (PHP-FPM behind Caddy):
+
+```caddyfile
+{
+    on_demand_tls {
+        ask https://wandiecms.com/tls/ask
+    }
+}
+
+# Platform console and every tenant subdomain: one wildcard certificate (DNS-01).
+wandiecms.com, *.wandiecms.com {
+    tls {
+        dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+    }
+    root * /var/www/wandiecms/current/public
+    php_fastcgi unix//run/php/php8.3-fpm.sock
+    file_server
+    encode gzip
+}
+
+# Verified client domains: certificate issued on first request.
+https:// {
+    tls {
+        on_demand
+    }
+    root * /var/www/wandiecms/current/public
+    php_fastcgi unix//run/php/php8.3-fpm.sock
+    file_server
+    encode gzip
+}
+```
+
+Plans limit how many custom domains a tenant may add (`config/plans.php`).
 
 ## 8. Backups
 
 | What | How |
 |---|---|
+| One tenant | `php artisan tenants:backup <id>` (or the console's Backups panel): database dump plus its uploads in one zip under `storage/app/backups/<id>/`. The newest 7 are kept (`config/platform.php`) |
+| All tenants | Scheduled daily: `tenants:backup --all` |
+| Restore | `php artisan tenants:restore <id> <file>.zip`, or the console. A safety backup is taken first |
 | Central DB | `mysqldump wandie_cms_central` (tenants, domains, platform users, geography) |
-| Tenant DBs | loop over `SHOW DATABASES LIKE 'wandie\_cms\_%'` and dump each |
-| Files | `public/uploads/` and `storage/tenant*/` |
 
-Restore a single tenant by restoring its own database. Nothing else is affected.
+Copy `storage/app/backups/` off the server (object storage or another host); a backup on the same disk does not protect against losing the server.
 
 ## 9. Importing an existing single-site installation
 
@@ -168,6 +205,8 @@ See [Conversion Roadmap → Migrating an existing client deployment](WANDIE_CMS_
 php artisan tenants:import-legacy acme acme_old_db acme.wandiecms.com www.acme.com --name="Acme" --with-geography
 php artisan tenants:migrate --tenants=acme
 # copy storage/app/* of the old install → storage/tenantacme/app/
+# copy the old public/uploads/* → public/uploads/, then move them into the tenant folder:
+php artisan tenants:move-uploads acme --move
 ```
 The legacy database keeps its name. Deleting the tenant later does **not** drop it.
 

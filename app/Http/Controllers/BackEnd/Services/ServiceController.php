@@ -4,20 +4,24 @@ namespace App\Http\Controllers\BackEnd\Services;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\ServiceRequest;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class ServiceController extends Controller
 {
     use ManagesCmsRecords;
 
     protected string $modelClass = Service::class;
+
     protected string $viewPath = 'backend.pages_backend.services';
+
     protected string $routeBase = 'cms.services';
+
     protected string $label = 'Service';
+
     protected array $uploadFields = ['image'];
 
     public function __construct()
@@ -62,30 +66,18 @@ class ServiceController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(ServiceRequest $request)
     {
         $id = null;
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('title')))]);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:services,slug'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'service_category_id' => ['required', 'integer', 'exists:service_categories,id,deleted_at,NULL'],
-            'summary' => ['nullable', 'string', 'max:10000'],
-            'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'is_featured' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/services', []);
 
-        $record = new Service();
+        $record = new Service;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -111,23 +103,11 @@ class ServiceController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(ServiceRequest $request, $id)
     {
         $record = Service::findOrFail($id);
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('title')))]);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:services,slug,'.$id],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'service_category_id' => ['required', 'integer', 'exists:service_categories,id,deleted_at,NULL'],
-            'summary' => ['nullable', 'string', 'max:10000'],
-            'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'is_featured' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_active'] = $request->boolean('is_active');

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\WebsiteProjects;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\WebsiteProjectRequest;
 use App\Models\WebsiteProject;
 use App\Models\WebsiteProjectActivity;
 use App\Models\WebsiteProjectCategory;
@@ -17,9 +18,13 @@ class WebsiteProjectController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = WebsiteProject::class;
+
     protected string $viewPath = 'backend.pages_backend.website_projects';
+
     protected string $routeBase = 'cms.projects';
+
     protected string $label = 'Project';
+
     protected array $uploadFields = ['image'];
 
     public function __construct()
@@ -64,35 +69,11 @@ class WebsiteProjectController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(WebsiteProjectRequest $request)
     {
         $id = null;
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('title')))]);
-        $this->dropBlankActivities($request);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:website_projects,slug'],
-            'website_project_category_id' => ['required', 'integer', 'exists:website_project_categories,id,deleted_at,NULL'],
-            'summary' => ['nullable', 'string', 'max:10000'],
-            'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'gallery' => ['nullable', 'array', 'max:30'],
-            'gallery.*' => ['image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'activities' => ['nullable', 'array', 'max:100'],
-            'activities.*.id' => ['nullable', 'integer'],
-            'activities.*.title' => ['required', 'string', 'max:255'],
-            'activities.*.description' => ['nullable', 'string', 'max:5000'],
-            'activities.*.activity_date' => ['nullable', 'date'],
-            'start_date' => ['nullable', 'date'],
-            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'location' => ['nullable', 'string', 'max:255'],
-            'progress' => ['required', 'in:planned,ongoing,completed'],
-            'is_featured' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ], [], $this->fieldNames());
+        $data = $request->validated();
 
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_active'] = $request->boolean('is_active');
@@ -103,7 +84,7 @@ class WebsiteProjectController extends Controller
         unset($data['gallery'], $data['activities']);
 
         $this->saveWithGallery($request, function () use ($data, $activities) {
-            $record = new WebsiteProject();
+            $record = new WebsiteProject;
             $record->fill($data);
             $record->created_by = Auth::id();
             $record->updated_by = Auth::id();
@@ -135,37 +116,11 @@ class WebsiteProjectController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(WebsiteProjectRequest $request, $id)
     {
         $record = WebsiteProject::findOrFail($id);
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('title')))]);
-        $this->dropBlankActivities($request);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:website_projects,slug,'.$id],
-            'remove_gallery' => ['nullable', 'array'],
-            'remove_gallery.*' => ['integer'],
-            'website_project_category_id' => ['required', 'integer', 'exists:website_project_categories,id,deleted_at,NULL'],
-            'summary' => ['nullable', 'string', 'max:10000'],
-            'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'gallery' => ['nullable', 'array', 'max:30'],
-            'gallery.*' => ['image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'activities' => ['nullable', 'array', 'max:100'],
-            'activities.*.id' => ['nullable', 'integer'],
-            'activities.*.title' => ['required', 'string', 'max:255'],
-            'activities.*.description' => ['nullable', 'string', 'max:5000'],
-            'activities.*.activity_date' => ['nullable', 'date'],
-            'start_date' => ['nullable', 'date'],
-            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'location' => ['nullable', 'string', 'max:255'],
-            'progress' => ['required', 'in:planned,ongoing,completed'],
-            'is_featured' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ], [], $this->fieldNames());
+        $data = $request->validated();
 
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_active'] = $request->boolean('is_active');
@@ -247,26 +202,8 @@ class WebsiteProjectController extends Controller
     }
 
     /** Readable names for validation messages about rows and multiple uploads. */
-    private function fieldNames(): array
-    {
-        return [
-            'activities.*.title' => 'activity name',
-            'activities.*.description' => 'activity description',
-            'activities.*.activity_date' => 'activity date',
-            'gallery.*' => 'gallery image',
-            'website_project_category_id' => 'category',
-        ];
-    }
 
     /** A row with nothing typed in it is treated as if it was never added. */
-    private function dropBlankActivities(Request $request): void
-    {
-        $rows = array_filter((array) $request->input('activities', []), function ($row) {
-            return is_array($row) && (filled($row['title'] ?? null) || filled($row['description'] ?? null) || filled($row['activity_date'] ?? null));
-        });
-
-        $request->merge(['activities' => array_values($rows)]);
-    }
 
     /**
      * Makes the project's activities match the submitted rows: rows that already

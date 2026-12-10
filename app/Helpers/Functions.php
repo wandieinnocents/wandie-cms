@@ -1,22 +1,32 @@
 <?php
 
+use App\Models\Client;
+use App\Models\Country;
 use App\Models\GeneralSetting;
 use App\Models\PermissionCategory;
+use App\Models\Product;
+use App\Models\Status;
+use App\Models\User;
+use App\Services\Platform\PlanLimits;
+use App\Services\Website\Configuration\WebsiteSettingsService;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Fluent;
+use Illuminate\Support\Str;
 
 /**
  * The organisation's details from Website Settings, e.g. company_profile()->company_name.
- * Shortcut for App\Services\Website\WebsiteSettingsService::profile().
+ * Shortcut for App\Services\Website\Configuration\WebsiteSettingsService::profile().
  */
-function company_profile(): \Illuminate\Support\Fluent
+function company_profile(): Fluent
 {
-    return app(\App\Services\Website\WebsiteSettingsService::class)->profile();
+    return app(WebsiteSettingsService::class)->profile();
 }
 
 /** Shortcut for WebsiteSettingsService::forget(), used after settings are saved. */
 function forget_company_profile(): void
 {
-    app(\App\Services\Website\WebsiteSettingsService::class)->forget();
+    app(WebsiteSettingsService::class)->forget();
 }
 
 /**
@@ -35,7 +45,7 @@ function feather_icon(?string $name): ?string
         return null;
     }
 
-    $icons = \Illuminate\Support\Facades\Cache::rememberForever('feather_icons.'.filemtime($file), function () use ($file) {
+    $icons = Cache::rememberForever('feather_icons.'.filemtime($file), function () use ($file) {
         // Entries look like eye:'<path …>' or "arrow-up-right":'<line …>'
         preg_match_all("/(?<![\\w-])(?:\"([a-z0-9-]+)\"|([a-z][a-z0-9]*)):'(<[^']*)'/", file_get_contents($file), $matches, PREG_SET_ORDER);
         $map = [];
@@ -66,24 +76,26 @@ function safe_rich_text(?string $html): string
 
     $allowed = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li', 'a', 'h2', 'h3', 'h4', 'blockquote'];
 
-    $doc = new \DOMDocument();
+    $doc = new DOMDocument;
     libxml_use_internal_errors(true);
     $doc->loadHTML('<?xml encoding="utf-8"?><div>'.$html.'</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
     libxml_clear_errors();
 
-    $clean = function (\DOMNode $node) use (&$clean, $allowed, $doc) {
+    $clean = function (DOMNode $node) use (&$clean, $allowed) {
         foreach (iterator_to_array($node->childNodes) as $child) {
-            if ($child instanceof \DOMComment || $child instanceof \DOMProcessingInstruction) {
+            if ($child instanceof DOMComment || $child instanceof DOMProcessingInstruction) {
                 $node->removeChild($child);
+
                 continue;
             }
-            if (! $child instanceof \DOMElement) {
+            if (! $child instanceof DOMElement) {
                 continue;
             }
 
             $tag = strtolower($child->tagName);
             if (in_array($tag, ['script', 'style', 'iframe', 'object', 'embed', 'form', 'svg', 'math', 'template', 'noscript'], true)) {
                 $node->removeChild($child);
+
                 continue;
             }
 
@@ -95,6 +107,7 @@ function safe_rich_text(?string $html): string
                     $node->insertBefore($child->firstChild, $child);
                 }
                 $node->removeChild($child);
+
                 continue;
             }
 
@@ -140,85 +153,93 @@ function frontend_asset(string $path): string
     return asset($relative).(is_file($file) ? '?v='.filemtime($file) : '');
 }
 
-//short date
+// short date
 function short_date($date)
 {
-    $short_date = \Carbon\Carbon::parse($date)->format('d M Y');
+    $short_date = Carbon::parse($date)->format('d M Y');
+
     return $short_date;
 }
 
 function short_date_time($date)
 {
-    $short_date = \Carbon\Carbon::parse($date)->format('d M Y h:i A');
+    $short_date = Carbon::parse($date)->format('d M Y h:i A');
+
     return $short_date;
 }
 
-//long date
+// long date
 function long_date($date)
 {
-    $long_date = \Carbon\Carbon::parse($date)->format('d F Y');
+    $long_date = Carbon::parse($date)->format('d F Y');
+
     return $long_date;
 }
 
 function get_user_fullname_temporary($user_id)
 {
-    $user = \App\Models\User::find($user_id);
+    $user = User::find($user_id);
     if ($user) {
-        $user_details = $user->first_name . ' ' . $user->last_name . ' ' . $user->other_names;
+        $user_details = $user->first_name.' '.$user->last_name.' '.$user->other_names;
     } else {
         $user_details = '';
     }
+
     return $user_details;
 }
 
-//get user name
+// get user name
 function get_user_fullname($user_id, $user_details = null)
 {
-    //if user details exists, then run the function //picks user details from individual controller methods returning data
-    //this avoids looping in blades
-    if (!is_null($user_details)) {
+    // if user details exists, then run the function //picks user details from individual controller methods returning data
+    // this avoids looping in blades
+    if (! is_null($user_details)) {
         if (isset($user_details[$user_id])) {
-            return $user_details[$user_id]->first_name . ' ' . $user_details[$user_id]->last_name . ' ' . $user_details[$user_id]->other_names;
+            return $user_details[$user_id]->first_name.' '.$user_details[$user_id]->last_name.' '.$user_details[$user_id]->other_names;
         }
+
         return '';
     }
+
     return '';
 }
 
 function get_user_details($user_id, $user_details = null)
 {
-    if (!is_null($user_details)) {
+    if (! is_null($user_details)) {
         if (isset($user_details[$user_id])) {
             return $user_details[$user_id];
         }
+
         return '';
     }
+
     return '';
 }
 
-
-//get client name
+// get client name
 function get_client_name($client_id)
 {
-    $client = \App\Models\Client::find($client_id);
+    $client = Client::find($client_id);
+
     return $client?->display_name ?? '';
 }
 
-//get user details
+// get user details
 function get_user_info($user_id)
 {
-    $user_info = \App\Models\User::find($user_id) ?? '';
+    $user_info = User::find($user_id) ?? '';
+
     return $user_info;
 }
 
-
-//get status //1=active //2=inactive
+// get status //1=active //2=inactive
 function get_status_message($status_id)
 {
     if ($status_id == 1) {
         return 'Active';
     } elseif ($status_id == 2) {
-        return  'Inactive';
+        return 'Inactive';
     }
 }
 
@@ -234,7 +255,7 @@ function get_status_message_badge($status_id)
 /**
  * Badge for a dynamic \App\Models\Status record (project/task statuses).
  */
-function get_dynamic_status_badge(?\App\Models\Status $status)
+function get_dynamic_status_badge(?Status $status)
 {
     if (! $status) {
         return '<span class="badge bg-secondary">Unknown</span>';
@@ -274,8 +295,7 @@ function get_yes_or_no_badge($status_id)
     }
 }
 
-
-//project priority 
+// project priority
 function get_priority_badge($priority_id)
 {
     if ($priority_id == 1) {
@@ -291,8 +311,7 @@ function get_priority_badge($priority_id)
     }
 }
 
-
-//get payment status
+// get payment status
 // function get_payment_method($status_id){
 //     if ($status_id == 1) {
 //         return '<span class="badge bg-warning">Cash</span>';
@@ -305,48 +324,46 @@ function get_priority_badge($priority_id)
 //     }
 // }
 
-
-//get payment method
+// get payment method
 function get_payment_method($id)
 {
     if ($id == 1) {
         return 'Cash';
     } elseif ($id == 2) {
-        return  'Mobile Money';
+        return 'Mobile Money';
     } elseif ($id == 3) {
-        return  'Bank Transfer';
+        return 'Bank Transfer';
     }
 }
 
-
-//get country name
+// get country name
 function get_country_name($country_id)
 {
-    $country = App\Models\Country::find($country_id);
+    $country = Country::find($country_id);
+
     return $country->country_name ?? '';
 }
 
-
-//bar code
+// bar code
 function getDNS1DBarcodePNG($id)
 {
-    $code    = sprintf("%04u", $id);
-    $type    = 'S25';
-    $barCode = DNS1D::getBarcodePNG($code, "C39", 3, 33);
+    $code = sprintf('%04u', $id);
+    $type = 'S25';
+    $barCode = DNS1D::getBarcodePNG($code, 'C39', 3, 33);
 
     // echo '<img src="data:image/png,' . $barCode . '" alt=""   />';
-    echo '<img src="data:image/png;base64,' . $barCode . '" alt="" />';
+    echo '<img src="data:image/png;base64,'.$barCode.'" alt="" />';
 }
 
-//get product name 
+// get product name
 function get_product_name($id)
 {
-    $product = App\Models\Product::find($id);
+    $product = Product::find($id);
+
     return $product->product_name ?? '';
 }
 
-
-//enable dynamic price types (Retail/Wholesale/...) on products
+// enable dynamic price types (Retail/Wholesale/...) on products
 function is_price_type_enabled()
 {
     // Price Types are not used in this project, so they are always off.
@@ -372,16 +389,16 @@ function is_product_variants_enabled()
     return false;
 }
 
-//check if client phone is required (when creating/editing clients)
+// check if client phone is required (when creating/editing clients)
 function is_client_phone_required()
 {
     $general_settings_record = GeneralSetting::first();
-    $decode_general_settings = !empty($general_settings_record->settings) ? json_decode($general_settings_record->settings, true) : null;
+    $decode_general_settings = ! empty($general_settings_record->settings) ? json_decode($general_settings_record->settings, true) : null;
+
     return isset($decode_general_settings['client_phone_required']) && $decode_general_settings['client_phone_required'] == 2;
 }
 
 // keep only valid #rrggbb hex values; anything else (blank, stray injection attempt) falls back to the shipped default
-
 
 function get_project_settings(): array
 {
@@ -392,7 +409,7 @@ function get_project_settings(): array
     }
 
     $general_settings_record = GeneralSetting::first();
-    $decoded = !empty($general_settings_record->settings)
+    $decoded = ! empty($general_settings_record->settings)
         ? json_decode($general_settings_record->settings, true)
         : [];
 
@@ -411,28 +428,32 @@ function is_project_client_enabled(): bool
     return (int) ($settings['project_client_enabled'] ?? 1) === 2;
 }
 
-
-//get date format
+// get date format
 function carbon_date_format($date)
 {
-    $date_format = \Carbon\Carbon::parse($date)->format('Y-m-d');
+    $date_format = Carbon::parse($date)->format('Y-m-d');
+
     return $date_format;
 }
 
-
-//get todays current date
+// get todays current date
 function get_todays_date()
 {
     $todays_date = Carbon::now()->toDateString();
+
     return $todays_date;
 }
 
-//check if a module is active
+// Is a module switched on (Activate Modules) and included in the tenant's plan?
 function is_module_active($module_id)
 {
+    if (! app(PlanLimits::class)->allowsModule((int) $module_id)) {
+        return false;
+    }
+
     try {
         return (bool) PermissionCategory::where('id', $module_id)->value('is_module_active');
-    } catch (\Throwable $e) {
+    } catch (Throwable $e) {
         return false;
     }
 }
@@ -445,11 +466,23 @@ function is_module_active_or_super_admin($module_id)
 }
 
 /**
- * Public upload directory (relative to public/), e.g. uploads/product_images/
+ * The upload root (relative to public/) for the current context:
+ *   uploads/tenants/<tenant id>   inside a tenant
+ *   uploads                       on the central platform
+ */
+function upload_root(): string
+{
+    $tenant = function_exists('tenancy') && tenancy()->initialized ? tenant() : null;
+
+    return $tenant ? 'uploads/tenants/'.$tenant->getTenantKey() : 'uploads';
+}
+
+/**
+ * Public upload directory (relative to public/), e.g. uploads/tenants/acme/product_images/
  */
 function public_upload_path(string $folder): string
 {
-    $relative = 'uploads/'.trim($folder, '/').'/';
+    $relative = upload_root().'/'.trim($folder, '/').'/';
     $absolute = public_path($relative);
     if (! is_dir($absolute)) {
         mkdir($absolute, 0755, true);
@@ -459,34 +492,58 @@ function public_upload_path(string $folder): string
 }
 
 /**
- * Deletes a file stored via public_upload_url(). Anything outside public/uploads is left alone.
+ * The absolute path of a stored upload URL, or null when it is not a file this
+ * context may touch. Allowed: public/uploads, except other tenants' folders
+ * (uploads/tenants/<other id>). Files from before per-tenant folders, directly
+ * under public/uploads, stay usable by the tenant that stores their URL.
+ */
+function owned_upload_file(?string $url): ?string
+{
+    $path = ltrim((string) parse_url((string) $url, PHP_URL_PATH), '/');
+    if ($path === '') {
+        return null;
+    }
+
+    $absolute = realpath(public_path($path));
+    $root = realpath(public_path('uploads'));
+    if (! $absolute || ! $root || ! str_starts_with($absolute, $root.DIRECTORY_SEPARATOR) || ! is_file($absolute)) {
+        return null;
+    }
+
+    $tenants = $root.DIRECTORY_SEPARATOR.'tenants'.DIRECTORY_SEPARATOR;
+    if (str_starts_with($absolute, $tenants)) {
+        $own = realpath(public_path(upload_root()));
+        if (! $own || $own === $root || ! str_starts_with($absolute, $own.DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+    }
+
+    return $absolute;
+}
+
+/**
+ * Deletes a file stored via public_upload_url(). Anything outside the current
+ * context's uploads (see owned_upload_file()) is left alone.
  */
 function delete_public_upload(?string $url): void
 {
-    $path = ltrim((string) parse_url((string) $url, PHP_URL_PATH), '/');
-    $absolute = realpath(public_path($path));
-    $root = realpath(public_path('uploads'));
-
-    if ($path !== '' && $absolute && $root && str_starts_with($absolute, $root.DIRECTORY_SEPARATOR) && is_file($absolute)) {
+    if ($absolute = owned_upload_file($url)) {
         unlink($absolute);
     }
 }
 
 /**
  * Copies a file stored via public_upload_url() and returns the new file's URL,
- * or null when the original is missing or outside public/uploads.
+ * or null when the original is missing or not the current context's upload.
  */
 function copy_public_upload(?string $url, string $folder): ?string
 {
-    $path = ltrim((string) parse_url((string) $url, PHP_URL_PATH), '/');
-    $source = realpath(public_path($path));
-    $root = realpath(public_path('uploads'));
-
-    if ($path === '' || ! $source || ! $root || ! str_starts_with($source, $root.DIRECTORY_SEPARATOR) || ! is_file($source)) {
+    $source = owned_upload_file($url);
+    if (! $source) {
         return null;
     }
 
-    $name = \Illuminate\Support\Str::random(32).'.'.pathinfo($source, PATHINFO_EXTENSION);
+    $name = Str::random(32).'.'.pathinfo($source, PATHINFO_EXTENSION);
 
     return copy($source, public_path(public_upload_path($folder).$name)) ? public_upload_url($folder, $name) : null;
 }
@@ -506,11 +563,10 @@ function web_link(?string $address): string
 }
 
 /**
- * Root-relative URL (/uploads/<folder>/<file>) for a file stored via public_upload_path().
+ * Root-relative URL (/uploads/[tenants/<id>/]<folder>/<file>) for a file stored via public_upload_path().
  * No domain is stored, so the same database works locally and on any live domain.
  */
 function public_upload_url(string $folder, string $filename): string
 {
     return '/'.public_upload_path($folder).ltrim($filename, '/');
 }
-

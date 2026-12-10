@@ -23,7 +23,7 @@
     // Less-frequent shortcuts, tucked behind "Actions" instead of taking a
     // permanent slot on the bar. Each is still gated the same way.
     $moreActions = [];
-    if (Auth::user()->hasRole('Admin') || Auth::user()->hasRole('Super Admin')) {
+    if (Auth::user()->isAdmin()) {
         $moreActions[] = ['route' => 'menu.administration', 'label' => 'Administration', 'icon' => 'sidebar'];
     }
     if (Auth::user()->can('supplier-create')) {

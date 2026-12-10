@@ -1,0 +1,62 @@
+name: Tests
+
+# Manual only for now (GitHub Actions spending limit). To run on every change,
+# replace the "on:" block with:
+# on:
+#   push:
+#     branches: [main]
+#   pull_request:
+#   workflow_dispatch:
+on:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, bcmath, gd, pdo_mysql, zip, xml
+          coverage: none
+          tools: composer
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Code style (Pint, changed files)
+        run: |
+          git fetch --depth=1 origin main || true
+          FILES=$(git diff --name-only --diff-filter=AM origin/main -- '*.php' | grep -v '^database/\|^resources/' || true)
+          if [ -n "$FILES" ]; then vendor/bin/pint --test $FILES; fi
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=root/' .env
+
+      # phpunit.xml forces the wandie_cms_test_* databases; the test base class
+      # creates them and two test tenants (alpha, beta).
+      - name: Run tests
+        env:
+          DB_HOST: 127.0.0.1
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: php artisan test

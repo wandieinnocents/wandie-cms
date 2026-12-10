@@ -15,7 +15,7 @@
         ($catalogGroup === 'purchases' && (
             Auth::user()->can('purchase-create') || Auth::user()->can('purchase-list') ||
             Auth::user()->can('purchase-edit') || Auth::user()->can('purchase-delete') ||
-            Auth::user()->can('purchase-view') || Auth::user()->hasRole('Super Admin')
+            Auth::user()->can('purchase-view')
         )) ||
         ($catalogGroup === 'stores' && (
             Auth::user()->can('view-running-out-of-stock-products') || Auth::user()->can('view-out-of-stock-products') ||
@@ -23,8 +23,7 @@
             Auth::user()->can('view-product-stock-reconciliations') || Auth::user()->can('edit-product-stock-reconciliation') ||
             Auth::user()->can('view-product-stock-reconciliation-details') || Auth::user()->can('delete-product-stock-reconciliation') ||
             Auth::user()->can('view-stock-sheets') || Auth::user()->can('view-stock-movements') ||
-            Auth::user()->can('view-stock-valuation') || Auth::user()->can('view-stock-by-branch') ||
-            Auth::user()->hasRole('Super Admin')
+            Auth::user()->can('view-stock-valuation') || Auth::user()->can('view-stock-by-branch')
         ))
     );
 @endphp

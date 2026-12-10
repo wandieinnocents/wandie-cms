@@ -45,7 +45,7 @@ class Order extends Model
         'order_number', 'first_name', 'last_name', 'phone', 'email', 'company',
         'delivery_method', 'address', 'city', 'notes', 'payment_method',
         'payment_status', 'payment_reference', 'payment_details', 'paid_at',
-        'subtotal', 'delivery_fee', 'total', 'status', 'admin_notes', 'ip_address',
+        'subtotal', 'delivery_fee', 'total', 'status', 'admin_notes', 'ip_address', 'return_url',
     ];
 
     protected $casts = [

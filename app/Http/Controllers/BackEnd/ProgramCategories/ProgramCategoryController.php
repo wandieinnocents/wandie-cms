@@ -4,19 +4,23 @@ namespace App\Http\Controllers\BackEnd\ProgramCategories;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\ProgramCategoryRequest;
 use App\Models\ProgramCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class ProgramCategoryController extends Controller
 {
     use ManagesCmsRecords;
 
     protected string $modelClass = ProgramCategory::class;
+
     protected string $viewPath = 'backend.pages_backend.program_categories';
+
     protected string $routeBase = 'cms.program_categories';
+
     protected string $label = 'Program Category';
+
     protected array $uploadFields = ['image'];
 
     public function __construct()
@@ -59,26 +63,17 @@ class ProgramCategoryController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(ProgramCategoryRequest $request)
     {
         $id = null;
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:program_categories,slug'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/program_categories', []);
 
-        $record = new ProgramCategory();
+        $record = new ProgramCategory;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -103,20 +98,11 @@ class ProgramCategoryController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(ProgramCategoryRequest $request, $id)
     {
         $record = ProgramCategory::findOrFail($id);
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:program_categories,slug,'.$id],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

@@ -27,7 +27,7 @@
               <select class="form-select" id="qType" required>
                 <option value="">Choose one…</option>
                 <option>Supply of building materials</option>
-                @foreach (app(\App\Services\Website\FrontendContent::class)->services() as $service)
+                @foreach (app(\App\Services\Website\Site\FrontendContent::class)->services() as $service)
                 <option>{{ $service['title'] }}</option>
                 @endforeach
                 <option>Other</option>

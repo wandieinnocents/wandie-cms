@@ -6,20 +6,29 @@ use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
 use App\Models\SeoMeta;
 use App\Models\WebsiteSetting;
+use App\Services\Admin\Configuration\SeoRecordService;
+use App\Services\Admin\Configuration\SettingsService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
+/**
+ * Saving goes through SeoRecordService and the defaults through the "seo" group of
+ * SettingsService, both shared with the API (/api/v1/admin/seo, /admin/settings/seo).
+ */
 class SeoController extends Controller
 {
     use ManagesCmsRecords;
 
     protected string $modelClass = SeoMeta::class;
+
     protected string $viewPath = 'backend.pages_backend.seo';
+
     protected string $routeBase = 'cms.seo';
+
     protected string $label = 'SEO record';
+
     protected array $uploadFields = ['og_image'];
 
-    public function __construct()
+    public function __construct(private SeoRecordService $seo)
     {
         $this->middleware('module.active:seo');
         $this->middleware('permission:seo-list', ['only' => ['index']]);
@@ -81,32 +90,7 @@ class SeoController extends Controller
 
     public function store(Request $request)
     {
-        $data = $this->validated($request);
-        [$type, $targetId] = $this->resolveTarget($request->input('target'));
-
-        if (! $type) {
-            return back()->withErrors(['target' => 'Choose a valid content record.'])->withInput();
-        }
-
-        if (SeoMeta::withTrashed()->where('seoable_type', $type)->where('seoable_id', $targetId)->exists()) {
-            return back()->withErrors(['target' => 'This record already has SEO details. Edit them, or restore them from trash.'])->withInput();
-        }
-
-        $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/seo');
-
-        // A duplicate keeps the social share image of the record it was copied from.
-        if (! $request->hasFile('og_image') && $request->filled('copy_from')) {
-            $source = SeoMeta::find($request->integer('copy_from'));
-            $data['og_image'] = $source ? copy_public_upload($source->og_image, 'website/seo') : null;
-        }
-
-        $record = new SeoMeta();
-        $record->fill($data);
-        $record->seoable_type = $type;
-        $record->seoable_id = $targetId;
-        $record->created_by = Auth::id();
-        $record->updated_by = Auth::id();
-        $record->save();
+        $this->seo->store($request, $request->user());
 
         return redirect()->route('cms.seo.index')->with('messagesave', 'SEO details saved.');
     }
@@ -127,12 +111,7 @@ class SeoController extends Controller
 
     public function update(Request $request, $id)
     {
-        $record = SeoMeta::findOrFail($id);
-        $data = $this->handleUploads($request, $this->validated($request), $this->uploadFields, 'website/seo', $record->getAttributes());
-
-        $record->fill($data);
-        $record->updated_by = Auth::id();
-        $record->save();
+        $this->seo->change(SeoMeta::findOrFail($id), $request, $request->user());
 
         return redirect()->route('cms.seo.index')->with('messageupdate', 'SEO details updated.');
     }
@@ -144,53 +123,15 @@ class SeoController extends Controller
         return redirect()->route('cms.seo.index')->with('messagedelete', 'SEO details moved to trash.');
     }
 
-    public function updateDefaults(Request $request)
+    public function updateDefaults(Request $request, SettingsService $settings)
     {
-        $data = $request->validate([
-            'default_meta_title' => ['nullable', 'string', 'max:255'],
-            'default_meta_description' => ['nullable', 'string', 'max:500'],
-            'default_meta_keywords' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        WebsiteSetting::saveGroup('seo', $data);
+        $settings->save('seo', $request);
 
         return redirect()->route('cms.seo.index')->with('messageupdate', 'Site-wide SEO defaults saved.');
     }
 
-    private function validated(Request $request): array
-    {
-        return $request->validate([
-            'meta_title' => ['nullable', 'string', 'max:255'],
-            'meta_description' => ['nullable', 'string', 'max:500'],
-            'meta_keywords' => ['nullable', 'string', 'max:255'],
-            'og_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'canonical_url' => ['nullable', new \App\Rules\WebAddress, 'max:2048'],
-            'robots' => ['nullable', 'in:index-follow,noindex-follow,index-nofollow,noindex-nofollow'],
-        ]);
-    }
-
-    private function resolveTarget(?string $value): array
-    {
-        [$key, $id] = array_pad(explode(':', (string) $value, 2), 2, null);
-        $target = SeoMeta::TARGETS[$key] ?? null;
-
-        if (! $target || ! ctype_digit((string) $id) || ! $target[0]::whereKey($id)->exists()) {
-            return [null, null];
-        }
-
-        return [$target[0], (int) $id];
-    }
-
     private function targetOptions(): array
     {
-        $options = [];
-
-        foreach (SeoMeta::TARGETS as $key => [$class, $column, $label]) {
-            $options[$label] = $class::orderBy($column)->get(['id', $column])
-                ->mapWithKeys(fn ($row) => [$key.':'.$row->id => $row->{$column}])
-                ->all();
-        }
-
-        return $options;
+        return $this->seo->targetOptions();
     }
 }

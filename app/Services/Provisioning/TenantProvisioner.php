@@ -8,7 +8,9 @@ use App\Models\WebsiteSetting;
 use Database\Seeders\TenantDatabaseSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -183,6 +185,35 @@ class TenantProvisioner
         return $report;
     }
 
+    /**
+     * Gives a tenant user a new random password (the platform's "reset admin password").
+     * Without an email, the tenant's first Super Admin is used.
+     *
+     * @return array{email: string, password: string}
+     */
+    public function resetAdminPassword(Tenant $tenant, ?string $email = null): array
+    {
+        $password = Str::random(16);
+
+        $user = $tenant->run(function () use ($email, $password) {
+            $user = $email
+                ? User::query()->where('email', $email)->first()
+                : User::role('Super Admin')->orderBy('id')->first();
+
+            if (! $user) {
+                throw new InvalidArgumentException($email ? "No user with email [{$email}] in this site." : 'This site has no Super Admin.');
+            }
+
+            $user->forceFill(['password' => Hash::make($password)])->save();
+            // Signed-in sessions and API tokens of that user stop working.
+            $user->tokens()->delete();
+
+            return $user;
+        });
+
+        return ['email' => $user->email, 'password' => $password];
+    }
+
     public function suspend(Tenant $tenant): Tenant
     {
         $tenant->update(['status' => Tenant::STATUS_SUSPENDED]);
@@ -212,6 +243,29 @@ class TenantProvisioner
         }
 
         $tenant->delete();
+        $this->deleteFiles($tenant);
+    }
+
+    /**
+     * A deleted site's own files: its uploads (public/uploads/tenants/<id>) and its
+     * private storage (storage/tenant<id>: CVs, exports). Backups are kept, as the
+     * only way back; they are in config('platform.backups.path').
+     */
+    public function deleteFiles(Tenant $tenant): void
+    {
+        $id = (string) $tenant->getTenantKey();
+        if (! preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]*$/', $id)) {
+            return; // never build a path from an unexpected id
+        }
+
+        foreach ([
+            public_path('uploads/tenants/'.$id),
+            base_path('storage/'.config('tenancy.filesystem.suffix_base', 'tenant').$id),
+        ] as $dir) {
+            if (is_dir($dir) && ! File::deleteDirectory($dir)) {
+                Log::warning("Could not delete the files of deleted site {$id} in {$dir}.");
+            }
+        }
     }
 
     /**
@@ -289,7 +343,7 @@ class TenantProvisioner
         return rtrim(explode('/', $host)[0], '.');
     }
 
-    protected function assertDomainAvailable(string $domain): void
+    public function assertDomainAvailable(string $domain): void
     {
         if (in_array($domain, config('tenancy.central_domains', []), true)) {
             throw new InvalidArgumentException("[{$domain}] is a central domain.");

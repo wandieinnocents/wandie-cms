@@ -4,20 +4,24 @@ namespace App\Http\Controllers\BackEnd\Events;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\EventRequest;
 use App\Models\Event;
 use App\Models\EventCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class EventController extends Controller
 {
     use ManagesCmsRecords;
 
     protected string $modelClass = Event::class;
+
     protected string $viewPath = 'backend.pages_backend.events';
+
     protected string $routeBase = 'cms.events';
+
     protected string $label = 'Event';
+
     protected array $uploadFields = ['image'];
 
     public function __construct()
@@ -62,31 +66,17 @@ class EventController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(EventRequest $request)
     {
         $id = null;
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('title')))]);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:events,slug'],
-            'event_category_id' => ['required', 'integer', 'exists:event_categories,id,deleted_at,NULL'],
-            'summary' => ['nullable', 'string', 'max:10000'],
-            'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'venue' => ['nullable', 'string', 'max:255'],
-            'start_at' => ['required', 'date'],
-            'end_at' => ['nullable', 'date', 'after_or_equal:start_at'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/events', []);
 
-        $record = new Event();
+        $record = new Event;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -112,25 +102,11 @@ class EventController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(EventRequest $request, $id)
     {
         $record = Event::findOrFail($id);
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('title')))]);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:events,slug,'.$id],
-            'event_category_id' => ['required', 'integer', 'exists:event_categories,id,deleted_at,NULL'],
-            'summary' => ['nullable', 'string', 'max:10000'],
-            'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'venue' => ['nullable', 'string', 'max:255'],
-            'start_at' => ['required', 'date'],
-            'end_at' => ['nullable', 'date', 'after_or_equal:start_at'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

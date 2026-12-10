@@ -4,23 +4,26 @@ namespace App\Http\Controllers\BackEnd\Blogs;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\BlogRequest;
 use App\Models\Blog;
 use App\Models\BlogCategory;
 use App\Models\BlogSubCategory;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class BlogController extends Controller
 {
     use ManagesCmsRecords;
 
     protected string $modelClass = Blog::class;
+
     protected string $viewPath = 'backend.pages_backend.blogs';
+
     protected string $routeBase = 'cms.blogs';
+
     protected string $label = 'Blog';
+
     protected array $uploadFields = ['featured_image'];
 
     public function __construct()
@@ -67,33 +70,18 @@ class BlogController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(BlogRequest $request)
     {
         $id = null;
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('title')))]);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:blogs,slug'],
-            'author_id' => ['required', 'integer', 'exists:users,id'],
-            'blog_category_id' => ['required', 'integer', 'exists:blog_categories,id'],
-            'blog_sub_category_id' => $this->subCategoryRules($request),
-            'excerpt' => ['nullable', 'string', 'max:10000'],
-            'content' => ['required', 'string'],
-            'featured_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'status' => ['required', 'in:draft,published'],
-            'published_at' => ['nullable', 'date'],
-            'is_featured' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/blogs', []);
 
-        $record = new Blog();
+        $record = new Blog;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -121,26 +109,11 @@ class BlogController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(BlogRequest $request, $id)
     {
         $record = Blog::findOrFail($id);
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('title')))]);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:blogs,slug,'.$id],
-            'author_id' => ['required', 'integer', 'exists:users,id'],
-            'blog_category_id' => ['required', 'integer', 'exists:blog_categories,id'],
-            'blog_sub_category_id' => $this->subCategoryRules($request),
-            'excerpt' => ['nullable', 'string', 'max:10000'],
-            'content' => ['required', 'string'],
-            'featured_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'status' => ['required', 'in:draft,published'],
-            'published_at' => ['nullable', 'date'],
-            'is_featured' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_active'] = $request->boolean('is_active');
@@ -182,19 +155,5 @@ class BlogController extends Controller
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
-    }
-
-    /** A sub category must belong to the chosen category, and is required when that category has active ones. */
-    private function subCategoryRules(Request $request): array
-    {
-        $categoryId = (int) $request->input('blog_category_id');
-
-        return [
-            Rule::requiredIf(fn () => $categoryId > 0 && BlogSubCategory::query()
-                ->where('blog_category_id', $categoryId)->where('is_active', true)->exists()),
-            'nullable',
-            'integer',
-            Rule::exists('blog_sub_categories', 'id')->where('blog_category_id', $categoryId)->whereNull('deleted_at'),
-        ];
     }
 }

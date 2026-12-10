@@ -9,7 +9,7 @@
 
 @php
     // Contact details from Website Settings and Contact Information.
-    $cfg = app(\App\Services\Website\FrontendContent::class)->siteConfig();
+    $cfg = app(\App\Services\Website\Site\FrontendContent::class)->siteConfig();
     $phones = array_values(array_filter(array_map('trim', explode('/', $cfg['phone']))));
     $telHref = $phones ? 'tel:'.preg_replace('/[^0-9+]/', '', $phones[0]) : null;
     $waHref = $cfg['whatsapp'] ? 'https://wa.me/'.$cfg['whatsapp'].'?text='.rawurlencode('Hello BuildMax, I would like to ask about ') : null;
@@ -106,7 +106,7 @@
             <div class="col-md-6"><label class="form-label" for="cSubject">Subject <span class="text-red">*</span></label>
               <select class="form-select" id="cSubject" name="subject" required>
                 <option value="">Choose one…</option>
-                @foreach (\App\Http\Controllers\FrontEnd\ContactController::SUBJECTS as $subject)
+                @foreach (\App\Services\Website\Engagement\ContactInquiryService::SUBJECTS as $subject)
                 <option>{{ $subject }}</option>
                 @endforeach
               </select><div class="invalid-feedback">Please choose a subject.</div></div>

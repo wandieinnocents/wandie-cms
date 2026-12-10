@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Banners;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\BannerRequest;
 use App\Models\Banner;
 use App\Models\BannerPlacement;
 use Illuminate\Http\Request;
@@ -14,9 +15,13 @@ class BannerController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = Banner::class;
+
     protected string $viewPath = 'backend.pages_backend.banners';
+
     protected string $routeBase = 'cms.banners';
+
     protected string $label = 'Banner';
+
     protected array $uploadFields = ['image'];
 
     public function __construct()
@@ -61,29 +66,17 @@ class BannerController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(BannerRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'subtitle' => ['nullable', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'button_text' => ['nullable', 'string', 'max:255'],
-            'button_url' => ['nullable', new \App\Rules\WebAddress, 'max:2048'],
-            'banner_placement_id' => ['required', 'integer', 'exists:banner_placements,id,deleted_at,NULL'],
-            'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/banners', []);
 
-        $record = new Banner();
+        $record = new Banner;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -109,23 +102,11 @@ class BannerController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(BannerRequest $request, $id)
     {
         $record = Banner::findOrFail($id);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'subtitle' => ['nullable', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'button_text' => ['nullable', 'string', 'max:255'],
-            'button_url' => ['nullable', new \App\Rules\WebAddress, 'max:2048'],
-            'banner_placement_id' => ['required', 'integer', 'exists:banner_placements,id,deleted_at,NULL'],
-            'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

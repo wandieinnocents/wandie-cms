@@ -119,7 +119,7 @@
                                                 @endif
 
                                                 @if (Auth::user()->can('user-edit'))
-                                                    @if (!$user->hasRole('Super Admin') || Auth::user()->hasRole('Super Admin'))
+                                                    @if (!$user->isSuperAdmin())
                                                         <a href="{{ route('users.edit', $user->id) }}"><button
                                                                 type="button"
                                                                 class="btn btn-primary btn-icon-text me-2 mb-2 mb-md-0">
@@ -150,7 +150,7 @@
                                                 @endcan --}}
 
                                                 @if (Auth::user()->can('user-delete'))
-                                                    @if (!$user->hasRole('Super Admin'))
+                                                    @if (!$user->isSuperAdmin())
                                                         <!-- Check if user does not have 'super admin' role -->
                                                         <form action="{{ route('users.destroy', $user->id) }}"
                                                             method="post">

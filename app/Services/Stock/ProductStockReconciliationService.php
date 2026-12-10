@@ -19,7 +19,8 @@ class ProductStockReconciliationService {
 
         $validatedData = $request->validate([
 
-            'product_id' => 'required',
+            'product_id' => 'required|exists:products,id',
+            'adjusted_stock' => 'required|numeric|min:0',
             // 'branch_id' => 'required', // Branches are out of the product/stock workflow for now
             'variant_id' => 'nullable',
             'adjustment_type' => 'nullable',

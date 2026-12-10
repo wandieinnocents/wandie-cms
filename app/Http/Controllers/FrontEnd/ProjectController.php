@@ -5,7 +5,7 @@ namespace App\Http\Controllers\FrontEnd;
 use App\Http\Controllers\Controller;
 use App\Models\WebsiteProject;
 use App\Models\WebsiteProjectCategory;
-use App\Services\Website\FrontendContent;
+use App\Services\Website\Site\FrontendContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -20,9 +20,7 @@ class ProjectController extends Controller
     /** Tags kept when showing a project's rich-text description. */
     private const ALLOWED_TAGS = '<p><br><strong><b><em><i><u><h2><h3><h4><ul><ol><li><blockquote><a><table><thead><tbody><tr><th><td><hr><span>';
 
-    public function __construct(private FrontendContent $content)
-    {
-    }
+    public function __construct(private FrontendContent $content) {}
 
     public function index()
     {

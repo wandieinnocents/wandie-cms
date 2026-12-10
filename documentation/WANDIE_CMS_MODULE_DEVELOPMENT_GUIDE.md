@@ -16,10 +16,10 @@ How to add a new content module (back office, website and API) in a way that sta
 | 4 | Permission category and permissions | `database/seeders/PermissionCategoryTableSeeder.php`, `PermissionTableSeeder.php` |
 | 5 | Form Request(s) | `app/Http/Requests/CaseStudies/*` |
 | 6 | Back-office controller (`ManagesCmsRecords`) | `app/Http/Controllers/BackEnd/CaseStudies/CaseStudyController.php` |
-| 7 | Routes | `routes/cms.php` |
+| 7 | Routes | `routes/cms.php` (one `Route::cmsModule()` line) |
 | 8 | Views | `resources/views/backend/pages_backend/case_studies/` |
 | 9 | Website output (optional) | `FrontendContent` / Blade under `resources/views/frontend` |
-| 10 | API Resource and controller (optional) | `app/Http/Resources/V1/CaseStudyResource.php`, `app/Http/Controllers/Api/V1/CaseStudyController.php` |
+| 10 | API service, controller and route | `app/Services/Website/CaseStudies/CaseStudyService.php`, `app/Http/Controllers/Api/V1/CaseStudies/CaseStudyController.php`, `ContentRegistry`, `routes/api.php` |
 | 11 | Roll out to tenants | `php artisan tenants:migrate` + `tenants:seed` (or a targeted seeder) |
 
 ## 2. Step by step
@@ -99,44 +99,51 @@ class CaseStudyController extends Controller
 **Always** add the permission middleware. About 50 older controllers lack it (audit finding #1), so don't copy those.
 
 ### 2.6 Routes — `routes/cms.php`
-These are included under `/admin` with the `cms.` name prefix, inside the tenant route group:
+These are included under `/admin` with the `cms.` name prefix, inside the tenant route group. One line registers the resource routes plus trash, restore, force-delete, toggle and duplicate:
 ```php
-// Case studies
-Route::get('case_studies/trash', [CaseStudyController::class, 'trash'])->name('case_studies.trash');
-Route::patch('case_studies/{id}/restore', [CaseStudyController::class, 'restore'])->name('case_studies.restore');
-Route::delete('case_studies/{id}/force-delete', [CaseStudyController::class, 'forceDelete'])->name('case_studies.force-delete');
-Route::patch('case_studies/{id}/toggle', [CaseStudyController::class, 'toggle'])->name('case_studies.toggle');
-Route::post('case_studies/{id}/duplicate', [CaseStudyController::class, 'duplicate'])->name('case_studies.duplicate');
-Route::resource('case_studies', CaseStudyController::class);
+Route::cmsModule('case_studies', CaseStudyController::class);
 ```
+Pass `idParameter: true` if the controller's extra actions take `{case_study}` instead of `{id}` (compare with an existing module). Check the result with `php artisan route:list --path=admin/case_studies`.
 
 ### 2.7 Views
 Copy `resources/views/backend/pages_backend/faqs/` (index, create, edit, show, trash, includes) and adjust the fields. Use the shared partials in `resources/views/partials/cms/` (rich text, icon picker, duplicate button).
 
 ### 2.8 Uploads
 - Use `handleUploads()` from the trait. Files go to `public/uploads/website/<module>/`, and the database stores root-relative paths.
-- Don't write files any other way. Phase 2 will make these folders per-tenant in one place.
+- Don't write files any other way. `UploadService` puts them under `public/uploads/tenants/<id>/` and refuses other tenants' files.
 
-### 2.9 API (optional)
-Follow the [API Guide §4](WANDIE_CMS_API_GUIDE.md#4-adding-an-endpoint-checklist):
+### 2.9 API
+The logic lives in a service; the controller only names it. See the [API Guide](WANDIE_CMS_API_GUIDE.md) for the full contract.
+
 ```php
-// app/Http/Resources/V1/CaseStudyResource.php
-return [
-    'id' => $this->id,
-    'title' => $this->title,
-    'slug' => $this->slug,
-    'summary' => $this->summary,
-    'body' => $this->body,
-    'image' => $this->image ? url($this->image) : null,
-    'updated_at' => optional($this->updated_at)->toIso8601String(),
-];
+// app/Services/Website/CaseStudies/CaseStudyService.php
+class CaseStudyService extends ContentService
+{
+    protected string $key = 'case-studies';
+    protected string $model = CaseStudy::class;
+    protected string $module = 'case_studies';          // config/website_modules.php key
+    protected string $folder = 'case_studies';          // upload folder
+    protected ?string $request = CaseStudyRequest::class;    // app/Http/Requests/Cms
+    protected array $filters = ['category_id'];
+    protected array $search = ['title', 'summary'];
+    protected array $uploads = ['image'];
+}
 ```
 ```php
-// routes/api.php, inside the v1 group
-Route::get('/case-studies', [Api\V1\CaseStudyController::class, 'index']);
-Route::get('/case-studies/{slug}', [Api\V1\CaseStudyController::class, 'show']);
+// app/Http/Controllers/Api/V1/CaseStudies/CaseStudyController.php
+class CaseStudyController extends ContentApiController
+{
+    protected string $service = CaseStudyService::class;
+}
 ```
-Public read endpoints must only return `is_active` records.
+Register the service in `ContentRegistry::SERVICES` (this also adds it to webhooks, usage figures and the Postman collection), then add one line to `routes/api.php`:
+```php
+Route::content('case-studies', CaseStudies\CaseStudyController::class);
+```
+- Public reads only return active, published records (`publicScope()`); override `filter()` or `attributes()` for custom behaviour.
+- Writes need the `case-studies:write` (or `content:write`) token ability **and** the user's `case_studies-create|edit|delete` permission.
+- Back-office (non-website) data follows the same pattern with `AdminRecordService`, `AdminRegistry`, `AdminApiController` and `Route::records()` under `/api/v1/admin`.
+- Regenerate the Postman collection: `php artisan api:postman`.
 
 ### 2.10 Roll out
 ```bash
@@ -154,4 +161,4 @@ php artisan tenants:run db:seed --option="class=RolesTableSeeder" --option="forc
 - Prefix any `Cache::` key with `TenantContext::cacheKey()`.
 - Don't hard-code module ids (`is_module_active(10)`); use the `config/website_modules.php` key.
 - Check permissions by name. Don't compare role names in code.
-- Keep controllers thin. Put logic you'd reuse in the API in `app/Services/<Module>/`.
+- Keep controllers thin. Logic lives in services, grouped by section: `app/Services/Website/<Section>/` for website content, `app/Services/Admin/<Section>/` for the back office.

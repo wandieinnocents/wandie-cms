@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Website\WebsiteDemoDataSeeder;
+use App\Services\Website\DemoContent\WebsiteDemoDataSeeder;
 use Illuminate\Console\Command;
 
 /**

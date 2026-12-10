@@ -2,19 +2,32 @@
 
 namespace App\Http\Controllers\BackEnd\Projects;
 
+use App\Http\Controllers\Concerns\RequiresPermissions;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Services\Projects\ProjectExpenseCategoryService;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class ProjectExpenseCategoryController extends Controller
 {
-    public function __construct(protected ProjectExpenseCategoryService $projectExpenseCategoryService){
+    use RequiresPermissions;
+
+    public function __construct(protected ProjectExpenseCategoryService $projectExpenseCategoryService)
+    {
+        $this->requirePermissions([
+            'project-expense-category-list' => ['index'],
+            'project-expense-category-create' => ['create', 'store'],
+            'project-expense-category-show' => ['show'],
+            'project-expense-category-edit' => ['edit', 'update'],
+            'project-expense-category-delete' => ['destroy'],
+        ]);
 
     }
+
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -25,13 +38,14 @@ class ProjectExpenseCategoryController extends Controller
             'project_expense_categories' => $project_expense_categories,
             'users_array' => $users_array,
         ];
+
         return view('backend.pages_backend.project_expense_categories.index', $data);
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -41,12 +55,12 @@ class ProjectExpenseCategoryController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request)
     {
         $project_expense_category = $this->projectExpenseCategoryService->store_project_expense_category($request);
+
         return redirect()->route('project_expense_categories.index')->with('messagesave', 'Project expense category created successfully.');
     }
 
@@ -54,7 +68,7 @@ class ProjectExpenseCategoryController extends Controller
      * Display the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function show($id)
     {
@@ -65,7 +79,7 @@ class ProjectExpenseCategoryController extends Controller
      * Show the form for editing the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit($id)
     {
@@ -76,19 +90,20 @@ class ProjectExpenseCategoryController extends Controller
             'project_expense_category' => $project_expense_category,
             'users_array' => $users_array,
         ];
+
         return view('backend.pages_backend.project_expense_categories.edit', $data);
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function update(Request $request, $id)
     {
         $project_expense_category = $this->projectExpenseCategoryService->update_project_expense_category($request, $id);
+
         return redirect()->route('project_expense_categories.index')->with('messageupdate', 'Project expense category updated successfully.');
     }
 
@@ -96,11 +111,12 @@ class ProjectExpenseCategoryController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy($id)
     {
         $project_expense_category = $this->projectExpenseCategoryService->delete_project_expense_category($id);
+
         return redirect()->route('project_expense_categories.index')->with('messagedelete', 'Project expense category deleted successfully.');
     }
 }

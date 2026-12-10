@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\HowWeWork;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\HowWeWorkStepRequest;
 use App\Models\HowWeWorkStep;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,9 +15,13 @@ class HowWeWorkController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = HowWeWorkStep::class;
+
     protected string $viewPath = 'backend.pages_backend.how_we_work';
+
     protected string $routeBase = 'cms.how_we_work';
+
     protected string $label = 'How We Work step';
+
     protected array $uploadFields = ['image'];
 
     public function __construct()
@@ -54,12 +59,12 @@ class HowWeWorkController extends Controller
         return view($this->viewPath.'.create', ['record' => null]);
     }
 
-    public function store(Request $request)
+    public function store(HowWeWorkStepRequest $request)
     {
         $data = $this->validated($request);
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/how_we_work', []);
 
-        $record = new HowWeWorkStep();
+        $record = new HowWeWorkStep;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -78,7 +83,7 @@ class HowWeWorkController extends Controller
         return view($this->viewPath.'.edit', ['record' => HowWeWorkStep::findOrFail($id)]);
     }
 
-    public function update(Request $request, $id)
+    public function update(HowWeWorkStepRequest $request, $id)
     {
         $record = HowWeWorkStep::findOrFail($id);
         $data = $this->validated($request);
@@ -111,16 +116,9 @@ class HowWeWorkController extends Controller
         return redirect()->route('cms.how_we_work.index')->with('messagedelete', 'Step moved to trash.');
     }
 
-    private function validated(Request $request): array
+    private function validated(HowWeWorkStepRequest $request): array
     {
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'subtitle' => ['nullable', 'string', 'max:2000'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ], [], ['sort_order' => 'display order']);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

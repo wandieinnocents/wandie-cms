@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Modules;
 
 use App\Models\PermissionCategory;
+use App\Services\Platform\PlanLimits;
 
 /**
  * Catalog of feature modules (permission categories) for the Activate Modules screen.
@@ -121,7 +122,18 @@ class ModuleCatalog
             }
         }
 
-        return $toggles;
+        // Only what the tenant's plan includes can be switched on.
+        $plan = app(PlanLimits::class);
+
+        return array_filter($toggles, function (array $toggle) use ($plan) {
+            foreach ($toggle['ids'] as $id) {
+                if ($plan->allowsModule($id)) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
     }
 
     /**

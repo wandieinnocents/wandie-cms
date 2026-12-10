@@ -67,7 +67,7 @@
           <div class="form-card-head"><div class="n">3</div><div><h5>Payment Method</h5><p>Choose how you'd like to pay.</p></div></div>
           @php
               // Payment Methods from the admin (Administration > Payment Methods), by slug.
-              $paymentMethods = app(\App\Services\Website\FrontendContent::class)->paymentMethods();
+              $paymentMethods = app(\App\Services\Website\Site\FrontendContent::class)->paymentMethods();
               $payKnown = [
                   'cash' => ['icon' => 'cash', 'sub' => 'Pay when you receive your order'],
                   'bank' => ['icon' => 'bank', 'sub' => 'Pay directly into our bank account'],

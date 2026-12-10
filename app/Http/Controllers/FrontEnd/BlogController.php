@@ -5,7 +5,7 @@ namespace App\Http\Controllers\FrontEnd;
 use App\Http\Controllers\Controller;
 use App\Models\Blog;
 use App\Models\BlogCategory;
-use App\Services\Website\FrontendContent;
+use App\Services\Website\Site\FrontendContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -19,9 +19,7 @@ class BlogController extends Controller
     /** Tags kept when showing a post's rich-text content. */
     private const ALLOWED_TAGS = '<p><br><strong><b><em><i><u><s><h2><h3><h4><h5><h6><ul><ol><li><blockquote><a><img><figure><figcaption><table><thead><tbody><tr><th><td><hr><span><div><pre><code>';
 
-    public function __construct(private FrontendContent $content)
-    {
-    }
+    public function __construct(private FrontendContent $content) {}
 
     public function index(Request $request)
     {

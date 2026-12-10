@@ -3,6 +3,7 @@
 namespace App\Services\Tenancy;
 
 use App\Models\Tenant;
+use Stancl\Tenancy\Bootstrappers\CacheTenancyBootstrapper;
 
 /**
  * Small, dependency-free access point for "which tenant are we serving?".
@@ -30,11 +31,21 @@ class TenantContext
 
     /**
      * Build a cache key that cannot collide between tenants.
-     * Needed while CacheTenancyBootstrapper is disabled (file cache has no tags).
+     * With CacheTenancyBootstrapper on (redis/memcached) the cache is already
+     * tagged per tenant, so the key is used as it is.
      */
     public function cacheKey(string $key): string
     {
+        if ($this->cacheIsTenantTagged()) {
+            return $key;
+        }
+
         return ($this->id() ? 'tenant:'.$this->id() : 'central').':'.$key;
+    }
+
+    public function cacheIsTenantTagged(): bool
+    {
+        return in_array(CacheTenancyBootstrapper::class, (array) config('tenancy.bootstrappers'), true);
     }
 
     /**

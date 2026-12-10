@@ -2,32 +2,38 @@
 
 namespace App\Http\Controllers\BackEnd\Projects;
 
+use App\Http\Controllers\Concerns\RequiresPermissions;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\ProjectCategory;
-use App\Models\Client;
-use App\Models\User;
-use App\Models\Branch;
-use Carbon\Carbon;
-use App\Services\Projects\ProjectService;
 use App\Models\Project;
-use App\Services\Projects\ProjectTaskService;
+use App\Models\User;
+use App\Services\Projects\ProjectService;
 use App\Services\Projects\ProjectTaskCategoryService;
-use App\Models\ProjectTaskCategory;
+use App\Services\Projects\ProjectTaskService;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class ProjectController extends Controller
 {
+    use RequiresPermissions;
 
-    public function __construct(protected ProjectService $projectService, 
-    protected ProjectTaskService $projectTaskService,
-    protected ProjectTaskCategoryService $projectTaskCategoryService)
+    public function __construct(protected ProjectService $projectService,
+        protected ProjectTaskService $projectTaskService,
+        protected ProjectTaskCategoryService $projectTaskCategoryService)
     {
+        $this->requirePermissions([
+            'project-list' => ['index'],
+            'project-create' => ['create', 'store'],
+            'project-show' => ['show'],
+            'project-edit' => ['edit', 'update'],
+            'project-delete' => ['destroy'],
+        ]);
 
     }
+
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -35,6 +41,7 @@ class ProjectController extends Controller
         $data = [
             'projects' => $projects,
         ];
+
         return view('backend.pages_backend.projects.index', $data);
     }
 
@@ -51,13 +58,14 @@ class ProjectController extends Controller
         $data = [
             'projects' => $projects,
         ];
+
         return view('backend.pages_backend.projects.index', $data);
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -74,19 +82,18 @@ class ProjectController extends Controller
             'now' => $project_data['now'],
         ];
 
-
         return view('backend.pages_backend.projects.create', $data);
     }
 
     /**
      * Store a newly created resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request)
     {
         $project = $this->projectService->store_project($request);
+
         return redirect()->route('projects.index')->with('messagesave', 'Project created successfully');
     }
 
@@ -94,7 +101,7 @@ class ProjectController extends Controller
      * Display the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function show($id)
     {
@@ -113,24 +120,25 @@ class ProjectController extends Controller
      * Show the form for editing the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit($id)
     {
         $data = $this->projectService->get_project_by_id($id);
+
         return view('backend.pages_backend.projects.edit', $data);
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function update(Request $request, $id)
     {
         $project = $this->projectService->update_project($request, $id);
+
         return redirect()->route('projects.index')->with('messageupdate', 'Project updated successfully');
     }
 
@@ -138,11 +146,12 @@ class ProjectController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy($id)
     {
         $project = $this->projectService->delete_project($id);
+
         return redirect()->route('projects.index')->with('messagedelete', 'Project deleted successfully');
     }
 }

@@ -2,36 +2,48 @@
 
 namespace App\Http\Controllers\BackEnd\Purchases;
 
+use App\Http\Controllers\Concerns\RequiresPermissions;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Models\Branch;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseInstallment;
 use App\Models\Supplier;
-use App\Models\Branch;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-use Carbon\Carbon;
 use App\Services\Purchases\PurchaseService;
-use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class PurchaseController extends Controller
 {
+    use RequiresPermissions;
+
     protected $purchaseService;
 
     public function __construct(PurchaseService $purchaseService)
     {
+        $this->requirePermissions([
+            'purchase-list' => ['index', 'paid', 'partial', 'unpaid', 'search_purchases'],
+            'purchase-create' => ['create', 'store'],
+            'purchase-show' => ['show'],
+            'purchase-edit' => ['edit', 'update'],
+            'purchase-delete' => ['destroy'],
+        ]);
+
         $this->purchaseService = $purchaseService;
     }
 
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
         $purchase_data = $this->purchaseService->get_all_purchases();
+
         return view('backend.pages_backend.purchases.index', $purchase_data);
     }
 
@@ -41,25 +53,28 @@ class PurchaseController extends Controller
     public function unpaid()
     {
         $purchase_data = $this->purchaseService->get_purchases_by_payment_status('unpaid');
+
         return view('backend.pages_backend.purchases.index', $purchase_data);
     }
 
     public function partial()
     {
         $purchase_data = $this->purchaseService->get_purchases_by_payment_status('partial');
+
         return view('backend.pages_backend.purchases.index', $purchase_data);
     }
 
     public function paid()
     {
         $purchase_data = $this->purchaseService->get_purchases_by_payment_status('paid');
+
         return view('backend.pages_backend.purchases.index', $purchase_data);
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -85,26 +100,27 @@ class PurchaseController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request)
     {
         try {
             $purchase = $this->purchaseService->create_purchase($request);
+
             return redirect()->route('purchases.index')->with('messagesave', 'Purchase recorded successfully!');
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return redirect()->back()
                 ->withErrors($e->validator)
                 ->withInput()
                 ->with('messagedelete', 'Please fix the validation errors below.');
         } catch (\Exception $e) {
-            Log::error('Purchase creation error: ' . $e->getMessage(), [
+            Log::error('Purchase creation error: '.$e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
-                'request' => $request->all()
+                'request' => $request->all(),
             ]);
+
             return redirect()->back()
-                ->with('messagedelete', 'Error: ' . $e->getMessage())
+                ->with('messagedelete', 'Error: '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -113,7 +129,7 @@ class PurchaseController extends Controller
      * Display the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function show($id)
     {
@@ -133,7 +149,7 @@ class PurchaseController extends Controller
      * Show the form for editing the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit($id)
     {
@@ -168,28 +184,29 @@ class PurchaseController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function update(Request $request, $id)
     {
         try {
             $purchase = $this->purchaseService->update_purchase($request, $id);
+
             return redirect()->route('purchases.index')->with('messageupdate', 'Purchase updated successfully!');
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return redirect()->back()
                 ->withErrors($e->validator)
                 ->withInput()
                 ->with('messagedelete', 'Please fix the validation errors below.');
         } catch (\Exception $e) {
-            Log::error('Purchase update error: ' . $e->getMessage(), [
+            Log::error('Purchase update error: '.$e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
                 'request' => $request->all(),
-                'purchase_id' => $id
+                'purchase_id' => $id,
             ]);
+
             return redirect()->back()
-                ->with('messagedelete', 'Error: ' . $e->getMessage())
+                ->with('messagedelete', 'Error: '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -198,15 +215,16 @@ class PurchaseController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy($id)
     {
         try {
             $purchase = $this->purchaseService->delete_purchase($id);
+
             return redirect()->back()->with('messagedelete', 'Purchase deleted successfully!');
         } catch (\Exception $e) {
-            return redirect()->back()->with('messagedelete', 'Error: ' . $e->getMessage());
+            return redirect()->back()->with('messagedelete', 'Error: '.$e->getMessage());
         }
     }
 
@@ -216,6 +234,7 @@ class PurchaseController extends Controller
     public function search_purchases(Request $request)
     {
         $searched_purchases_data = $this->purchaseService->search_purchases($request->all());
+
         return view('backend.pages_backend.purchases.searched_purchases', $searched_purchases_data);
     }
 }

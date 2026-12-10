@@ -4,19 +4,23 @@ namespace App\Http\Controllers\BackEnd\BannerPlacements;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\BannerPlacementRequest;
 use App\Models\BannerPlacement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class BannerPlacementController extends Controller
 {
     use ManagesCmsRecords;
 
     protected string $modelClass = BannerPlacement::class;
+
     protected string $viewPath = 'backend.pages_backend.banner_placements';
+
     protected string $routeBase = 'cms.banner_placements';
+
     protected string $label = 'Banner Placement';
+
     protected array $uploadFields = [];
 
     public function __construct()
@@ -59,23 +63,16 @@ class BannerPlacementController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(BannerPlacementRequest $request)
     {
         $id = null;
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:banner_placements,slug'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
-        $record = new BannerPlacement();
+        $record = new BannerPlacement;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -100,18 +97,11 @@ class BannerPlacementController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(BannerPlacementRequest $request, $id)
     {
         $record = BannerPlacement::findOrFail($id);
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:banner_placements,slug,'.$id],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

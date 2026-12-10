@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Footer;
 
 use App\Http\Controllers\Controller;
 use App\Models\WebsiteSetting;
+use App\Services\Admin\Configuration\SettingsService;
 use Illuminate\Http\Request;
 
 class FooterController extends Controller
@@ -22,15 +23,9 @@ class FooterController extends Controller
         return view('backend.pages_backend.footer.edit', compact('settings'));
     }
 
-    public function update(Request $request)
+    public function update(Request $request, SettingsService $settings)
     {
-        $data = $request->validate([
-            'about_text' => ['nullable', 'string', 'max:10000'],
-            'copyright_text' => ['nullable', 'string', 'max:255'],
-            'designer_text' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        WebsiteSetting::saveGroup('footer', $data);
+        $settings->save('footer', $request);
 
         return redirect()->route('cms.footer.edit')->with('messageupdate', 'Footer Management saved.');
     }

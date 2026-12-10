@@ -1,0 +1,78 @@
+# Local development with Docker.
+#
+#   cp .env.example .env            (then set the values listed under "app" below)
+#   docker compose up -d
+#   docker compose exec app composer install
+#   docker compose exec app php artisan key:generate
+#   docker compose exec app php artisan migrate
+#
+# Platform console: http://localhost:8000
+# A tenant "acme":  http://acme.localhost:8000  (browsers resolve *.localhost
+# to 127.0.0.1, so subdomains work without editing the hosts file).
+services:
+  app:
+    build: docker
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/var/www/html
+    environment:
+      DB_HOST: mysql
+      DB_USERNAME: root
+      DB_PASSWORD: secret
+      APP_URL: http://localhost:8000
+      CENTRAL_DOMAINS: localhost,127.0.0.1
+      QUEUE_CONNECTION: database
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Webhooks, sign-up provisioning and other queued jobs.
+  queue:
+    build: docker
+    command: php artisan queue:work --tries=3
+    volumes:
+      - .:/var/www/html
+    environment:
+      DB_HOST: mysql
+      DB_USERNAME: root
+      DB_PASSWORD: secret
+      CENTRAL_DOMAINS: localhost,127.0.0.1
+      QUEUE_CONNECTION: database
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Scheduled backups and usage figures.
+  scheduler:
+    build: docker
+    command: sh -c "while true; do php artisan schedule:run --no-interaction; sleep 60; done"
+    volumes:
+      - .:/var/www/html
+    environment:
+      DB_HOST: mysql
+      DB_USERNAME: root
+      DB_PASSWORD: secret
+      CENTRAL_DOMAINS: localhost,127.0.0.1
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: wandie_cms_central
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-psecret"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mysql-data:

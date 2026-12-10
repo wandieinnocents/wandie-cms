@@ -2,18 +2,30 @@
 
 namespace App\Http\Controllers\BackEnd\Projects;
 
+use App\Http\Controllers\Concerns\RequiresPermissions;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Services\Projects\ProjectExpenseService;
 use App\Models\Project;
 use App\Models\ProjectExpense;
 use App\Models\ProjectExpenseCategory;
 use App\Models\User;
+use App\Services\Projects\ProjectExpenseService;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class ProjectExpenseController extends Controller
 {
+    use RequiresPermissions;
+
     public function __construct(protected ProjectExpenseService $projectExpenseService)
     {
+        $this->requirePermissions([
+            'project-expense-list' => ['index'],
+            'project-expense-create' => ['create', 'store'],
+            'project-expense-show' => ['show'],
+            'project-expense-edit' => ['edit', 'update'],
+            'project-expense-delete' => ['destroy'],
+        ]);
+
     }
 
     /**
@@ -38,7 +50,7 @@ class ProjectExpenseController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -48,12 +60,12 @@ class ProjectExpenseController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request)
     {
         $this->projectExpenseService->store_project_expense($request);
+
         return redirect()->route('project_expenses.index', ['project_id' => $request->project_id])->with('messagesave', 'Project expense added successfully');
     }
 
@@ -61,7 +73,7 @@ class ProjectExpenseController extends Controller
      * Display the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function show($id)
     {
@@ -72,7 +84,7 @@ class ProjectExpenseController extends Controller
      * Show the form for editing the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit($id)
     {
@@ -82,13 +94,13 @@ class ProjectExpenseController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function update(Request $request, $id)
     {
         $project_expense = $this->projectExpenseService->update_project_expense($request, $id);
+
         return redirect()->route('project_expenses.index', ['project_id' => $project_expense->project_id])->with('messageupdate', 'Project expense updated successfully');
     }
 
@@ -96,11 +108,12 @@ class ProjectExpenseController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy($id)
     {
         $project_expense = $this->projectExpenseService->delete_project_expense($id);
+
         return redirect()->route('project_expenses.index', ['project_id' => $project_expense->project_id])->with('messagedelete', 'Project expense deleted successfully');
     }
 }

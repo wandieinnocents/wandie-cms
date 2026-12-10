@@ -2,25 +2,34 @@
 
 namespace App\Http\Controllers\BackEnd\GeneralSettings;
 
+use App\Http\Controllers\Concerns\RequiresPermissions;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Carbon\Carbon;
-use App\Models\Country;
-use Illuminate\Support\Facades\Auth;
 use App\Models\Branch;
+use App\Models\Country;
 use App\Models\GeneralSetting;
-use App\Models\PermissionCategory;
 use App\Models\PaymentMethod;
-use App\Services\Payments\PaymentGatewayManager;
 use App\Services\Modules\ModuleCatalog;
-
+use App\Services\Modules\ModuleSwitchService;
+use App\Services\Payments\PaymentGatewayManager;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 
 class GeneralSettingController extends Controller
 {
+    use RequiresPermissions;
+
+    public function __construct()
+    {
+        $this->requirePermissions([
+            'general-settings' => ['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'],
+        ]);
+    }
+
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -30,7 +39,7 @@ class GeneralSettingController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create(PaymentGatewayManager $gateways)
     {
@@ -38,7 +47,7 @@ class GeneralSettingController extends Controller
         $branches = Branch::orderBy('branch_name', 'asc')->get();
         $company_info = company_profile();
         $general_settings_record = GeneralSetting::first();
-        $decode_general_settings = !empty($general_settings_record->settings) ? json_decode($general_settings_record->settings, true) : null;
+        $decode_general_settings = ! empty($general_settings_record->settings) ? json_decode($general_settings_record->settings, true) : null;
         $product_variants_value = $decode_general_settings['product_variants'] ?? 2;
         $product_create_form_fields_values = $decode_general_settings['product_create_form_fields'] ?? '';
         $client_phone_required_value = $decode_general_settings['client_phone_required'] ?? '';
@@ -60,58 +69,28 @@ class GeneralSettingController extends Controller
             'payment_method_slugs' => PaymentMethod::active()->pluck('slug'),
         ];
 
-        return view('backend.pages_backend.general_settings.create', $data );
+        return view('backend.pages_backend.general_settings.create', $data);
     }
 
     /** Activate Modules: one switch per main sidebar item (ModuleCatalog::menuToggles()). */
-    public function activate_modules(){
-        $toggles = app(ModuleCatalog::class)->menuToggles();
-        $activeIds = PermissionCategory::where('is_module_active', 1)->pluck('id')->map(fn ($id) => (int) $id)->all();
-
-        foreach ($toggles as &$toggle) {
-            // On when any module behind the item is on (the item then shows in the sidebar).
-            $toggle['active'] = (bool) array_intersect($toggle['ids'], $activeIds);
-        }
-        unset($toggle);
-
+    public function activate_modules(ModuleSwitchService $switches)
+    {
         return view('backend.pages_backend.general_settings.activate_modules', [
-            'toggles' => collect($toggles),
+            'toggles' => collect($switches->toggles()),
         ]);
     }
 
-    public function store_activated_modules(Request $request){
-        $catalog = app(ModuleCatalog::class);
-        $turnedOn = array_map('strval', (array) $request->input('modules', []));
-
-        foreach ($catalog->menuToggles() as $key => $toggle) {
-            $categories = PermissionCategory::whereIn('id', $toggle['ids'])->get();
-
-            if (! in_array($key, $turnedOn, true)) {
-                // Off: the item and everything under it.
-                $categories->each->update(['is_module_active' => 0]);
-            } elseif (! $categories->contains('is_module_active', 1)) {
-                // Turned on from off: everything under it. (An item that was already on keeps
-                // its sub-modules as they were.)
-                $categories->each->update(['is_module_active' => 1]);
-            }
-        }
-        app()->make(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
-
-        // Core modules stay available for Admins.
-        PermissionCategory::whereIn('id', $catalog->alwaysActiveIds())
-            ->update(['is_module_active' => 1]);
-        PermissionCategory::whereIn('id', $catalog->superAdminOnlyIds())
-            ->update(['is_module_active' => 0]);
+    public function store_activated_modules(Request $request, ModuleSwitchService $switches)
+    {
+        $switches->save((array) $request->input('modules', []));
 
         return redirect()->route('settings.activate_modules')->with('messagesave', 'Activated Modules Saved Successfully');
-
     }
 
     /**
      * Store a newly created resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request, PaymentGatewayManager $gateways)
     {
@@ -145,8 +124,8 @@ class GeneralSettingController extends Controller
             // Product variants are switched off for now; the setting is no longer on the form.
             // 'product_variants' => $request->boolean('product_variants') ? 2 : 1,
             'product_variants' => 1,
-            "product_create_form_fields" => $request->product_create_form_fields,
-            "client_phone_required" => $request->client_phone_required,
+            'product_create_form_fields' => $request->product_create_form_fields,
+            'client_phone_required' => $request->client_phone_required,
             // Bank Information: the accounts shown to customers who pay by bank transfer.
             'bank_accounts' => GeneralSetting::cleanBankAccounts($request->input('bank_accounts', [])),
         ];
@@ -160,18 +139,18 @@ class GeneralSettingController extends Controller
         if ($general_settings_record) {
             // dd($general_settings_record->settings);
             $existing_setting = json_decode($general_settings_record->settings, true) ?? [];
-            $updated_settings  = array_merge($existing_setting, $general_settings);
+            $updated_settings = array_merge($existing_setting, $general_settings);
 
-            $general_settings_record->settings = !empty($updated_settings) ? json_encode($updated_settings) : null;
-            $general_settings_record->created_by     =  Auth::user()->id;
-            $general_settings_record->updated_by     =  Auth::user()->id;
+            $general_settings_record->settings = ! empty($updated_settings) ? json_encode($updated_settings) : null;
+            $general_settings_record->created_by = Auth::user()->id;
+            $general_settings_record->updated_by = Auth::user()->id;
             $general_settings_record->save();
-            
+
         } else {
-            $settings_info = new GeneralSetting();
-            $settings_info->settings = !empty($general_settings) ? json_encode($general_settings) : null;
-            $settings_info->created_by     =  Auth::user()->id;
-            $settings_info->updated_by     =  Auth::user()->id;
+            $settings_info = new GeneralSetting;
+            $settings_info->settings = ! empty($general_settings) ? json_encode($general_settings) : null;
+            $settings_info->created_by = Auth::user()->id;
+            $settings_info->updated_by = Auth::user()->id;
             $settings_info->save();
         }
 
@@ -190,7 +169,7 @@ class GeneralSettingController extends Controller
      * Display the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function show($id)
     {
@@ -201,7 +180,7 @@ class GeneralSettingController extends Controller
      * Show the form for editing the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit($id)
     {
@@ -211,9 +190,8 @@ class GeneralSettingController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function update(Request $request, $id)
     {
@@ -224,7 +202,7 @@ class GeneralSettingController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy($id)
     {

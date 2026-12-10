@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\TeamMembers;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\TeamMemberRequest;
 use App\Models\Department;
 use App\Models\StaffPosition;
 use App\Models\TeamMember;
@@ -16,9 +17,13 @@ class TeamMemberController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = TeamMember::class;
+
     protected string $viewPath = 'backend.pages_backend.team_members';
+
     protected string $routeBase = 'cms.team_members';
+
     protected string $label = 'Team Member';
+
     protected array $uploadFields = ['photo'];
 
     public function __construct()
@@ -65,26 +70,11 @@ class TeamMemberController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(TeamMemberRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'position' => ['required', 'string', 'max:255'],
-            'team_member_category_id' => ['required', 'integer', 'exists:team_member_categories,id,deleted_at,NULL'],
-            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
-            'staff_position_id' => ['nullable', 'integer', 'exists:staff_positions,id'],
-            'bio' => ['nullable', 'string', 'max:10000'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:255'],
-            'social_links' => ['nullable', 'array'],
-            'social_links.*' => ['nullable', new \App\Rules\WebAddress, 'max:2048'],
-            'is_leadership' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['social_links'] = array_filter($data['social_links'] ?? []);
         $data['is_leadership'] = $request->boolean('is_leadership');
@@ -92,7 +82,7 @@ class TeamMemberController extends Controller
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/team_members', []);
 
-        $record = new TeamMember();
+        $record = new TeamMember;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -120,26 +110,11 @@ class TeamMemberController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(TeamMemberRequest $request, $id)
     {
         $record = TeamMember::findOrFail($id);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'position' => ['required', 'string', 'max:255'],
-            'team_member_category_id' => ['required', 'integer', 'exists:team_member_categories,id,deleted_at,NULL'],
-            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
-            'staff_position_id' => ['nullable', 'integer', 'exists:staff_positions,id'],
-            'bio' => ['nullable', 'string', 'max:10000'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:255'],
-            'social_links' => ['nullable', 'array'],
-            'social_links.*' => ['nullable', new \App\Rules\WebAddress, 'max:2048'],
-            'is_leadership' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['social_links'] = array_filter($data['social_links'] ?? []);
         $data['is_leadership'] = $request->boolean('is_leadership');

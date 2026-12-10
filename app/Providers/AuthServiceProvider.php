@@ -2,8 +2,9 @@
 
 namespace App\Providers;
 
-// use Illuminate\Support\Facades\Gate;
+use App\Models\User;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
+use Illuminate\Support\Facades\Gate;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -24,6 +25,11 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
 
-        //
+        // A tenant's Super Admin may do everything in their own site. Returning null
+        // (not false) lets everyone else fall through to their real permissions.
+        // Platform admins (CentralUser, "platform" guard) have no roles and are unaffected.
+        Gate::before(function ($user, string $ability) {
+            return $user instanceof User && $user->isSuperAdmin() ? true : null;
+        });
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Gallery;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\GalleryAlbumRequest;
 use App\Models\GalleryAlbum;
 use App\Models\GalleryCategory;
 use Illuminate\Http\Request;
@@ -19,9 +20,13 @@ class GalleryAlbumController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = GalleryAlbum::class;
+
     protected string $viewPath = 'backend.pages_backend.gallery';
+
     protected string $routeBase = 'cms.gallery';
+
     protected string $label = 'Photo';
+
     protected array $uploadFields = ['cover_image'];
 
     public function __construct()
@@ -70,26 +75,16 @@ class GalleryAlbumController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(GalleryAlbumRequest $request)
     {
-        $data = $request->validate([
-            'cover_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'title' => ['required', 'string', 'max:255'],
-            'gallery_category_id' => ['required', 'integer', 'exists:gallery_categories,id'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ], [], [
-            'gallery_category_id' => 'album',
-            'cover_image' => 'photo',
-            'title' => 'caption',
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data['slug'] = $this->uniqueSlug($data['title']);
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/gallery', []);
 
-        $record = new GalleryAlbum();
+        $record = new GalleryAlbum;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -115,22 +110,11 @@ class GalleryAlbumController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(GalleryAlbumRequest $request, $id)
     {
         $record = GalleryAlbum::findOrFail($id);
 
-        $data = $request->validate([
-            // Leave the photo empty to keep the current one.
-            'cover_image' => [$record->cover_image ? 'nullable' : 'required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'title' => ['required', 'string', 'max:255'],
-            'gallery_category_id' => ['required', 'integer', 'exists:gallery_categories,id'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ], [], [
-            'gallery_category_id' => 'album',
-            'cover_image' => 'photo',
-            'title' => 'caption',
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

@@ -4,11 +4,17 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTenantRequest;
+use App\Models\PlatformAuditLog;
+use App\Models\PlatformSignup;
 use App\Models\Tenant;
+use App\Services\Platform\DomainManager;
+use App\Services\Platform\PlanLimits;
+use App\Services\Platform\TenantBackups;
+use App\Services\Platform\TenantManager;
 use App\Services\Provisioning\TenantProvisioner;
 use App\Services\Tenancy\TenantContext;
 use Illuminate\Http\Request;
-use InvalidArgumentException;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Platform console: list, provision, suspend and delete tenants.
@@ -34,6 +40,8 @@ class TenantController extends Controller
 
         return view('platform.tenants.index', [
             'tenants' => $tenants,
+            // Sign-ups whose background set-up failed or whose email did not go out.
+            'troubledSignups' => PlatformSignup::whereIn('status', ['failed', 'email_failed'])->latest()->take(10)->get(),
             'baseDomain' => $this->context->baseDomain(),
         ]);
     }
@@ -42,30 +50,33 @@ class TenantController extends Controller
     {
         return view('platform.tenants.create', [
             'baseDomain' => $this->context->baseDomain(),
+            'plans' => config('plans.plans'),
+            'defaultPlan' => config('plans.default'),
         ]);
     }
 
-    public function store(StoreTenantRequest $request)
+    public function store(StoreTenantRequest $request, TenantManager $manager)
     {
         try {
-            $result = $this->provisioner->create(
-                $request->input('name'),
-                $request->input('subdomain'),
-                $request->input('admin_email'),
-                $request->input('custom_domain'),
-                null,
-                $request->input('plan'),
-            );
-        } catch (InvalidArgumentException $e) {
-            return back()->withInput()->withErrors(['subdomain' => $e->getMessage()]);
+            $result = $manager->provision($request->validated());
+        } catch (ValidationException $e) {
+            return back()->withInput()->withErrors($e->errors());
         }
 
-        // The generated password is shown exactly once.
+        $domainNote = match (true) {
+            $result['domain'] !== null => 'The custom domain is waiting for DNS verification (see Domains).',
+            $result['domain_error'] !== null => 'The custom domain was not added: '.$result['domain_error'],
+            default => null,
+        };
+
+        // The generated password is shown exactly once (and emailed when asked).
         return redirect()
             ->route('platform.tenants.show', $result['tenant'])
+            ->with('status', $domainNote)
             ->with('credentials', [
                 'email' => $result['admin_email'],
                 'password' => $result['admin_password'],
+                'emailed' => $result['emailed'],
             ]);
     }
 
@@ -73,10 +84,17 @@ class TenantController extends Controller
     {
         $tenant->load('domains');
 
+        $domains = app(DomainManager::class);
+
         return view('platform.tenants.show', [
             'tenant' => $tenant,
             'baseDomain' => $this->context->baseDomain(),
             'isLegacy' => $tenant->getInternal('create_database') === false,
+            'plans' => config('plans.plans'),
+            'pending' => collect($tenant->pending_domains ?? [])->map(fn ($token, $domain) => $domains->instructions($domain, $token)),
+            'backups' => app(TenantBackups::class)->list($tenant),
+            'limits' => app(PlanLimits::class),
+            'activity' => PlatformAuditLog::where('tenant_id', $tenant->getTenantKey())->orderByDesc('id')->take(15)->get(),
         ]);
     }
 

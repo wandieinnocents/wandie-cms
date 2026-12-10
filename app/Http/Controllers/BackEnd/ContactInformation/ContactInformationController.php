@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\ContactInformation;
 
 use App\Http\Controllers\Controller;
 use App\Models\WebsiteSetting;
+use App\Services\Admin\Configuration\SettingsService;
 use Illuminate\Http\Request;
 
 /**
@@ -27,27 +28,9 @@ class ContactInformationController extends Controller
         return view('backend.pages_backend.contact_information.edit', compact('settings'));
     }
 
-    public function update(Request $request)
+    public function update(Request $request, SettingsService $settings)
     {
-        $data = $request->validate([
-            'company_email' => ['nullable', 'email', 'max:255'],
-            'company_phones' => ['nullable', 'string', 'max:255'],
-            'whatsapp_number' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9 ()-]{7,30}$/'],
-            'company_address' => ['nullable', 'string', 'max:1000'],
-            'company_website_url' => ['nullable', new \App\Rules\WebAddress, 'max:255'],
-            'map_embed' => ['nullable', new \App\Rules\WebAddress, 'max:2048'],
-            'office_hours' => ['nullable', 'string', 'max:1000'],
-        ], [], [
-            'company_email' => 'email',
-            'company_phones' => 'phone numbers',
-            'whatsapp_number' => 'WhatsApp number',
-            'company_address' => 'address',
-            'company_website_url' => 'website address',
-        ]);
-
-        WebsiteSetting::saveGroup('contact', $data);
-        app(\App\Services\Website\WebsiteSettingsService::class)->forget();
-        forget_company_profile();
+        $settings->save('contact', $request);
 
         return redirect()->route('cms.contact_information.edit')->with('messageupdate', 'Contact information saved.');
     }

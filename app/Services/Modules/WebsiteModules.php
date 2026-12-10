@@ -3,6 +3,7 @@
 namespace App\Services\Modules;
 
 use App\Models\PermissionCategory;
+use App\Services\Platform\PlanLimits;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
@@ -43,7 +44,8 @@ class WebsiteModules
             }
         }
 
-        return in_array($moduleId, $this->activeIds, true);
+        return in_array($moduleId, $this->activeIds, true)
+            && app(PlanLimits::class)->allowsModule($moduleId);
     }
 
     public function forgetActive(): void

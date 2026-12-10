@@ -19,8 +19,7 @@
     <div class="row">
         {{-- Stock Alerts Section --}}
         @if (Auth::user()->can('view-running-out-of-stock-products') || 
-             Auth::user()->can('view-out-of-stock-products') ||
-             Auth::user()->hasRole('Super Admin'))
+             Auth::user()->can('view-out-of-stock-products'))
         <div class="col-12 mb-3">
             <div class="card">
                 <div class="card-header py-2">
@@ -31,7 +30,7 @@
                 </div>
                 <div class="card-body py-2">
                     <div class="row g-2">
-                        @if (Auth::user()->can('view-running-out-of-stock-products') || Auth::user()->hasRole('Super Admin'))
+                        @if (Auth::user()->can('view-running-out-of-stock-products'))
                         <div class="col-md-6">
                             <a href="/admin/stock/products/running_out_of_stock" class="text-decoration-none">
                                 <div class="card border-warning h-100 hover-shadow mb-0">
@@ -53,7 +52,7 @@
                         </div>
                         @endif
 
-                        @if (Auth::user()->can('view-out-of-stock-products') || Auth::user()->hasRole('Super Admin'))
+                        @if (Auth::user()->can('view-out-of-stock-products'))
                         <div class="col-md-6">
                             <a href="/admin/stock/products/out_of_stock" class="text-decoration-none">
                                 <div class="card border-danger h-100 hover-shadow mb-0">
@@ -86,8 +85,7 @@
              Auth::user()->can('view-product-stock-reconciliations') ||
              Auth::user()->can('edit-product-stock-reconciliation') ||
              Auth::user()->can('view-product-stock-reconciliation-details') ||
-             Auth::user()->can('delete-product-stock-reconciliation') ||
-             Auth::user()->hasRole('Super Admin'))
+             Auth::user()->can('delete-product-stock-reconciliation'))
         <div class="col-12 mb-3">
             <div class="card">
                 <div class="card-header py-2">
@@ -98,7 +96,7 @@
                 </div>
                 <div class="card-body py-2">
                     <div class="row g-2">
-                        @if (Auth::user()->can('stock-reconciliation-create') || Auth::user()->hasRole('Super Admin'))
+                        @if (Auth::user()->can('stock-reconciliation-create'))
                         <div class="col-md-6">
                             <a href="/admin/product_stock_reconciliation/create" class="text-decoration-none">
                                 <div class="card border-success h-100 hover-shadow mb-0">
@@ -125,8 +123,7 @@
                              Auth::user()->can('view-product-stock-reconciliations') ||
                              Auth::user()->can('edit-product-stock-reconciliation') ||
                              Auth::user()->can('view-product-stock-reconciliation-details') ||
-                             Auth::user()->can('delete-product-stock-reconciliation') ||
-                             Auth::user()->hasRole('Super Admin'))
+                             Auth::user()->can('delete-product-stock-reconciliation'))
                         <div class="col-md-6">
                             <a href="/admin/product_stock_reconciliation" class="text-decoration-none">
                                 <div class="card border-info h-100 hover-shadow mb-0">
@@ -165,8 +162,7 @@
              Auth::user()->can('view-stock-sheets') ||
              Auth::user()->can('view-stock-movements') ||
              Auth::user()->can('view-stock-valuation') ||
-             Auth::user()->can('view-stock-by-branch') ||
-             Auth::user()->hasRole('Super Admin'))
+             Auth::user()->can('view-stock-by-branch'))
         <div class="col-12 mb-3">
             <div class="card">
                 <div class="card-header py-2">
@@ -186,8 +182,7 @@
                              Auth::user()->can('edit-product-stock-reconciliation') ||
                              Auth::user()->can('view-product-stock-reconciliation-details') ||
                              Auth::user()->can('delete-product-stock-reconciliation') ||
-                             Auth::user()->can('view-stock-sheets') ||
-                             Auth::user()->hasRole('Super Admin'))
+                             Auth::user()->can('view-stock-sheets'))
                         <div class="col-md-6 col-lg-4">
                             <a href="/admin/stores/stock_sheets" class="text-decoration-none">
                                 <div class="card border-primary h-100 hover-shadow mb-0">
@@ -218,8 +213,7 @@
                              Auth::user()->can('edit-product-stock-reconciliation') ||
                              Auth::user()->can('view-product-stock-reconciliation-details') ||
                              Auth::user()->can('delete-product-stock-reconciliation') ||
-                             Auth::user()->can('view-stock-movements') ||
-                             Auth::user()->hasRole('Super Admin'))
+                             Auth::user()->can('view-stock-movements'))
                         <div class="col-md-6 col-lg-4">
                             <a href="/admin/stores/stock_movements" class="text-decoration-none">
                                 <div class="card border-secondary h-100 hover-shadow mb-0">
@@ -250,8 +244,7 @@
                              Auth::user()->can('edit-product-stock-reconciliation') ||
                              Auth::user()->can('view-product-stock-reconciliation-details') ||
                              Auth::user()->can('delete-product-stock-reconciliation') ||
-                             Auth::user()->can('view-stock-valuation') ||
-                             Auth::user()->hasRole('Super Admin'))
+                             Auth::user()->can('view-stock-valuation'))
                         <div class="col-md-6 col-lg-4">
                             <a href="/admin/stores/stock_valuation" class="text-decoration-none">
                                 <div class="card border-warning h-100 hover-shadow mb-0">
@@ -282,8 +275,7 @@
                              Auth::user()->can('edit-product-stock-reconciliation') ||
                              Auth::user()->can('view-product-stock-reconciliation-details') ||
                              Auth::user()->can('delete-product-stock-reconciliation') ||
-                             Auth::user()->can('view-stock-by-branch') ||
-                             Auth::user()->hasRole('Super Admin'))
+                             Auth::user()->can('view-stock-by-branch'))
                         <div class="col-md-6 col-lg-4">
                             <a href="/admin/stores/stock_by_branch" class="text-decoration-none">
                                 <div class="card border-info h-100 hover-shadow mb-0">
@@ -314,8 +306,7 @@
                              Auth::user()->can('edit-product-stock-reconciliation') ||
                              Auth::user()->can('view-product-stock-reconciliation-details') ||
                              Auth::user()->can('delete-product-stock-reconciliation') ||
-                             Auth::user()->can('view-stock-sheets') ||
-                             Auth::user()->hasRole('Super Admin'))
+                             Auth::user()->can('view-stock-sheets'))
                         <div class="col-md-6 col-lg-4">
                             <a href="/admin/stores/product_expiry" class="text-decoration-none">
                                 <div class="card border-danger h-100 hover-shadow mb-0">

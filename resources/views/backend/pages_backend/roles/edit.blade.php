@@ -39,15 +39,17 @@
 
 
                         <div class="white-box">
-                            {!! Form::model($role, ['method' => 'PATCH', 'route' => ['roles.update', $role->id]]) !!}
+                            <form method="POST" action="{{ route('roles.update', $role->id) }}">
+    @csrf
+    @method('PATCH')
                             <input type="hidden" name="updated_by" value="{{ $logged_in_user_id }}" class="form-control">
 
                             <div class="row">
                                 <div class="col-xs-12 col-sm-12 col-md-12">
                                     <div class="form-group">
                                         <label for=""> Role name </label>
-                                        {{ Form::text('name', null, ['class' => 'form-control compulsory']) }}
-                                        {{-- {!! Form::text('name', null, ['placeholder' => 'Name', 'class' => 'form-control']) !!} --}}
+                                        <input type="text" name="name" value="{{ old('name', $role->name) }}" class="form-control compulsory">
+                                        {{-- <input type="text" name="name" value="{{ old('name', $role->name) }}" placeholder="Name" class="form-control"> --}}
 
 
 
@@ -119,8 +121,8 @@
                                                                     @foreach ($permission as $item)
                                                                         <div class="col-sm-4">
 
-                                                                            {{-- {{ Form::checkbox('permission[]', $item->id, false, ['class' => "permission{$category->id}"]) }} --}}
-                                                                            <label>{{ Form::checkbox('permission[]', $item->id, in_array($item->id, $rolePermissions) ? true : false, ['class' => 'name']) }}
+                                                                            {{-- <input type="checkbox" name="permission[]" value="{{ $item->id }}" class="permission{{ $category->id }}"> --}}
+                                                                            <label><input type="checkbox" name="permission[]" value="{{ $item->id }}" class="name" @checked(in_array($item->id, $rolePermissions) ? true : false)>
 
                                                                                 {{ $item->description }} <br>
 
@@ -147,7 +149,7 @@
                                     </div>
                                 </div>
                             </div>
-                            {!! Form::close() !!}
+                            </form>
                         </div>
                     </div>
                 </div>

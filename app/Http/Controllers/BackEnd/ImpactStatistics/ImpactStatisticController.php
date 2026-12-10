@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\ImpactStatistics;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\ImpactStatisticRequest;
 use App\Models\ImpactStatistic;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,9 +14,13 @@ class ImpactStatisticController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = ImpactStatistic::class;
+
     protected string $viewPath = 'backend.pages_backend.impact_statistics';
+
     protected string $routeBase = 'cms.impact_statistics';
+
     protected string $label = 'Impact Statistic';
+
     protected array $uploadFields = [];
 
     public function __construct()
@@ -58,24 +63,16 @@ class ImpactStatisticController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(ImpactStatisticRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'label' => ['required', 'string', 'max:255'],
-            'value' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
-            'suffix' => ['nullable', 'string', 'max:255'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
-        $record = new ImpactStatistic();
+        $record = new ImpactStatistic;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -100,19 +97,11 @@ class ImpactStatisticController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(ImpactStatisticRequest $request, $id)
     {
         $record = ImpactStatistic::findOrFail($id);
 
-        $data = $request->validate([
-            'label' => ['required', 'string', 'max:255'],
-            'value' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
-            'suffix' => ['nullable', 'string', 'max:255'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

@@ -26,4 +26,5 @@ Route::middleware([
     InitializeTenancyByDomainOrSubdomain::class,
     PreventAccessFromCentralDomains::class,
     'tenant.active',
+    'tenant.storage',
 ])->group(base_path('routes/tenant_app.php'));

@@ -2,37 +2,55 @@
 
 namespace App\Http\Controllers\BackEnd\Products;
 
+use App\Http\Controllers\Concerns\RequiresPermissions;
 use App\Http\Controllers\Controller;
-use App\Models\Product;
-use App\Models\ParentProductCategory;
-use App\Models\ProductCategory;
 use App\Models\Branch;
 use App\Models\Brand;
-use App\Models\Unit;
-use App\Models\Supplier;
-use App\Models\Size;
 use App\Models\Color;
 use App\Models\Country;
-use Illuminate\Http\Request;
-use App\Services\Products\ProductService;
-use App\Services\Products\ProductCsvImportService;
-use Carbon\Carbon;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use App\Models\GeneralSetting;
+use App\Models\ParentProductCategory;
 use App\Models\PriceType;
+use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Models\ProductSubCategory;
+use App\Models\Size;
+use App\Models\Supplier;
+use App\Models\Unit;
+use App\Services\Products\ProductCsvImportService;
+use App\Services\Products\ProductService;
 use App\Services\Users\UserService;
 use Barryvdh\DomPDF\Facade\Pdf as DomPDF;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
+    use RequiresPermissions;
 
     protected $productService;
-    function __construct(
+
+    public function __construct(
         ProductService $productService,
         protected UserService $userService
 
     ) {
+        $this->requirePermissions([
+            'product-list' => ['index', 'search_products'],
+            'product-create' => ['create', 'store', 'downloadImportTemplate', 'downloadCollarImportCsv', 'importCsv'],
+            'product-show' => ['show'],
+            'product-edit' => ['edit', 'update', 'delete_product_photo'],
+            'product-delete' => ['destroy', 'force_delete_product'],
+            'view-inactive-products' => ['inactive_products'],
+            'restore-inactive-products' => ['restore_inactive_product'],
+            'view-running-out-of-stock-products' => ['running_out_of_stock', 'print_running_out_of_stock'],
+            'view-out-of-stock-products' => ['out_of_stock', 'print_out_of_stock'],
+        ]);
+
         $this->productService = $productService;
         //  $this->middleware('permission:product-list|product-create|product-edit|product-delete', ['only' => ['index','show']]);
         //  $this->middleware('permission:product-create', ['only' => ['create','store']]);
@@ -43,15 +61,15 @@ class ProductController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
         $products = Product::orderBy('created_at', 'desc')->with(/* 'branch', */ 'supplier', 'brand', 'unit', 'parent_product_category', 'product_category', 'product_variants.size', 'product_variants.color', 'product_prices.priceType')->get();
         $general_settings_record = GeneralSetting::first();
-        $decode_general_settings = !empty($general_settings_record->settings) ? json_decode($general_settings_record->settings, true) : null;
+        $decode_general_settings = ! empty($general_settings_record->settings) ? json_decode($general_settings_record->settings, true) : null;
         $product_create_form_fields_values = $decode_general_settings['product_create_form_fields'] ?? null;
-        $users =  $this->userService->pluckUserFullName();
+        $users = $this->userService->pluckUserFullName();
         $data = [
             'products' => $products,
             'product_create_form_fields_values' => $product_create_form_fields_values,
@@ -66,9 +84,8 @@ class ProductController extends Controller
     {
         $products = $this->productService->inactive_products();
         $general_settings_record = GeneralSetting::first();
-        $decode_general_settings = !empty($general_settings_record->settings) ? json_decode($general_settings_record->settings, true) : null;
+        $decode_general_settings = ! empty($general_settings_record->settings) ? json_decode($general_settings_record->settings, true) : null;
         $product_create_form_fields_values = $decode_general_settings['product_create_form_fields'] ?? null;
-
 
         return view('backend.pages_backend.products.inactive_products', compact('products', 'product_create_form_fields_values'));
     }
@@ -76,6 +93,7 @@ class ProductController extends Controller
     public function running_out_of_stock()
     {
         $products = $this->productService->running_out_of_stock();
+
         return view('backend.pages_backend.products.running_out_of_stock_products', compact('products'));
     }
 
@@ -83,7 +101,7 @@ class ProductController extends Controller
     {
         $products = $this->productService->running_out_of_stock();
         $company_info = company_profile();
-        $generated_by = Auth::user()->first_name . " " . Auth::user()->last_name;
+        $generated_by = Auth::user()->first_name.' '.Auth::user()->last_name;
         $generated_at = Carbon::now()->format('d-m-Y H:i:s');
 
         $data = [
@@ -93,8 +111,8 @@ class ProductController extends Controller
             'generated_at' => $generated_at,
         ];
 
-        //render pdf
-        $pdf_report = new DomPDF();
+        // render pdf
+        $pdf_report = new DomPDF;
         $html = view('backend.pages_backend.products.print_running_out_of_stock', $data)->render();
         $pdf_report = DomPDF::loadHtml($html);
         $pdf_report->setPaper('A4', 'portrait');
@@ -103,14 +121,15 @@ class ProductController extends Controller
             'isHtml5ParserEnabled' => true,
         ];
         DomPDF::setOptions($options);
-        return $pdf_report->stream('Running Out of Stock Report - ' . Carbon::now()->format('d-m-Y') . '.pdf', array('Attachment' => false));
+
+        return $pdf_report->stream('Running Out of Stock Report - '.Carbon::now()->format('d-m-Y').'.pdf', ['Attachment' => false]);
     }
 
     public function print_out_of_stock()
     {
         $products = $this->productService->out_of_stock();
         $company_info = company_profile();
-        $generated_by = Auth::user()->first_name . " " . Auth::user()->last_name;
+        $generated_by = Auth::user()->first_name.' '.Auth::user()->last_name;
         $generated_at = Carbon::now()->format('d-m-Y H:i:s');
 
         $data = [
@@ -120,8 +139,8 @@ class ProductController extends Controller
             'generated_at' => $generated_at,
         ];
 
-        //render pdf
-        $pdf_report = new DomPDF();
+        // render pdf
+        $pdf_report = new DomPDF;
         $html = view('backend.pages_backend.products.print_out_of_stock', $data)->render();
         $pdf_report = DomPDF::loadHtml($html);
         $pdf_report->setPaper('A4', 'portrait');
@@ -130,35 +149,36 @@ class ProductController extends Controller
             'isHtml5ParserEnabled' => true,
         ];
         DomPDF::setOptions($options);
-        return $pdf_report->stream('Out of Stock Report - ' . Carbon::now()->format('d-m-Y') . '.pdf', array('Attachment' => false));
+
+        return $pdf_report->stream('Out of Stock Report - '.Carbon::now()->format('d-m-Y').'.pdf', ['Attachment' => false]);
     }
 
     public function out_of_stock()
     {
         $products = $this->productService->out_of_stock();
+
         return view('backend.pages_backend.products.out_of_stock_products', compact('products'));
     }
-
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
-        $parent_product_categories =  ParentProductCategory::all();
-        $product_categories =  ProductCategory::all();
+        $parent_product_categories = ParentProductCategory::all();
+        $product_categories = ProductCategory::all();
         // $branches = Branch::all(); // Branches are out of the product/stock workflow for now
-        $brands =  Brand::all();
-        $units =  Unit::all();
-        $suppliers =  Supplier::all();
+        $brands = Brand::all();
+        $units = Unit::all();
+        $suppliers = Supplier::all();
         $todayDate = Carbon::now()->format('d-m-Y');
         $company_info = company_profile();
         $now = Carbon::today()->toDateString();
 
         $general_settings_record = GeneralSetting::first();
-        $decode_general_settings = !empty($general_settings_record->settings) ? json_decode($general_settings_record->settings, true) : null;
+        $decode_general_settings = ! empty($general_settings_record->settings) ? json_decode($general_settings_record->settings, true) : null;
         $product_create_form_fields_values = $decode_general_settings['product_create_form_fields'] ?? null;
         $sizes = Size::all();
         $colors = Color::all();
@@ -166,18 +186,17 @@ class ProductController extends Controller
         $priceTypes = $priceTypeEnabled ? PriceType::where('status', 1)->orderBy('name')->get() : collect();
         $countries = Country::orderBy('country_name')->get();
 
-
         $data = [
             'parent_product_categories' => $parent_product_categories,
             'product_categories' => $product_categories,
             // Sub categories for the cascading Parent Category > Category > Sub Category dropdowns.
-            'product_sub_categories' => \App\Models\ProductSubCategory::orderBy('product_sub_category_name')->get(['id', 'product_category_id', 'product_sub_category_name', 'product_sub_category_status']),
+            'product_sub_categories' => ProductSubCategory::orderBy('product_sub_category_name')->get(['id', 'product_category_id', 'product_sub_category_name', 'product_sub_category_status']),
             // 'branches' => $branches,
             'brands' => $brands,
             'units' => $units,
             'suppliers' => $suppliers,
             'todayDate' => $todayDate,
-            'company_info' =>  $company_info,
+            'company_info' => $company_info,
             'now' => $now,
             'product_create_form_fields_values' => $product_create_form_fields_values,
             'sizes' => $sizes,
@@ -187,15 +206,13 @@ class ProductController extends Controller
             'countries' => $countries,
         ];
 
-
         return view('backend.pages_backend.products.create', $data);
     }
 
     /**
      * Store a newly created resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request)
     {
@@ -204,18 +221,21 @@ class ProductController extends Controller
             $message = 'Item saved successfully.';
             if ($request->has('enable_variants') && $request->enable_variants == '1') {
                 $variantCount = $product->product_variants()->count();
-                $message .= ' ' . $variantCount . ' variant(s) created.';
+                $message .= ' '.$variantCount.' variant(s) created.';
             }
+
             return redirect()->route('products.index')->with('messagesave', $message);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            Log::error('Product validation error: ' . json_encode($e->errors()));
+        } catch (ValidationException $e) {
+            Log::error('Product validation error: '.json_encode($e->errors()));
+
             return redirect()->back()
                 ->withErrors($e->errors())
                 ->withInput();
         } catch (\Exception $e) {
-            Log::error('Product save error: ' . $e->getMessage() . ' | Trace: ' . $e->getTraceAsString());
+            Log::error('Product save error: '.$e->getMessage().' | Trace: '.$e->getTraceAsString());
+
             return redirect()->back()
-                ->with('messagedelete', 'Error: ' . $e->getMessage())
+                ->with('messagedelete', 'Error: '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -228,7 +248,7 @@ class ProductController extends Controller
                 ->with('messagedelete', 'No products to export yet. Add products first, then download the CSV.');
         }
 
-        $filename = 'products_export_' . now()->format('Y-m-d_His') . '.csv';
+        $filename = 'products_export_'.now()->format('Y-m-d_His').'.csv';
 
         return response()->streamDownload(function () use ($importService) {
             $out = fopen('php://output', 'w');
@@ -251,7 +271,7 @@ class ProductController extends Controller
             if (is_file($path)) {
                 $contents = file_get_contents($path);
                 if ($contents !== false && ! str_starts_with($contents, "\xEF\xBB\xBF")) {
-                    $contents = "\xEF\xBB\xBF" . $contents;
+                    $contents = "\xEF\xBB\xBF".$contents;
                 }
 
                 return response($contents, 200, [
@@ -287,18 +307,18 @@ class ProductController extends Controller
                 $result['variants_updated'] ?? 0
             );
             if (! empty($result['errors'])) {
-                $message .= ' Notes: ' . implode(' | ', array_slice($result['errors'], 0, 5));
+                $message .= ' Notes: '.implode(' | ', array_slice($result['errors'], 0, 5));
                 if (count($result['errors']) > 5) {
-                    $message .= ' (+' . (count($result['errors']) - 5) . ' more)';
+                    $message .= ' (+'.(count($result['errors']) - 5).' more)';
                 }
             }
 
             return redirect()->route('products.index')->with('messagesave', $message);
         } catch (\Throwable $e) {
-            Log::error('Product CSV import error: ' . $e->getMessage());
+            Log::error('Product CSV import error: '.$e->getMessage());
 
             return redirect()->route('products.index')
-                ->with('messagedelete', 'Import failed: ' . $e->getMessage());
+                ->with('messagedelete', 'Import failed: '.$e->getMessage());
         }
     }
 
@@ -306,7 +326,7 @@ class ProductController extends Controller
      * Display the specified resource.
      *
      * @param  \App\Product  $product
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     /** The product details page (the eye icon on the product lists). Inactive products open too. */
     public function show($id)
@@ -319,22 +339,21 @@ class ProductController extends Controller
 
         return view('backend.pages_backend.products.show', compact('product'));
     }
-   
 
     /**
      * Show the form for editing the specified resource.
      *
      * @param  \App\Product  $product
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit($id)
     {
-        $parent_product_categories =  ParentProductCategory::all();
-        $product_categories =  ProductCategory::all();
+        $parent_product_categories = ParentProductCategory::all();
+        $product_categories = ProductCategory::all();
         // $branches = Branch::all(); // Branches are out of the product/stock workflow for now
-        $brands =  Brand::all();
-        $units =  Unit::all();
-        $suppliers =  Supplier::all();
+        $brands = Brand::all();
+        $units = Unit::all();
+        $suppliers = Supplier::all();
         $todayDate = Carbon::now()->format('d-m-Y');
         $product = Product::find($id);
 
@@ -347,7 +366,7 @@ class ProductController extends Controller
             : null;
 
         $general_settings_record = GeneralSetting::first();
-        $decode_general_settings = !empty($general_settings_record->settings) ? json_decode($general_settings_record->settings, true) : null;
+        $decode_general_settings = ! empty($general_settings_record->settings) ? json_decode($general_settings_record->settings, true) : null;
         $product_create_form_fields_values = $decode_general_settings['product_create_form_fields'] ?? null;
         $sizes = Size::all();
         $colors = Color::all();
@@ -359,12 +378,11 @@ class ProductController extends Controller
         }
         $countries = Country::orderBy('country_name')->get();
 
-
         $data = [
             'parent_product_categories' => $parent_product_categories,
             'product_categories' => $product_categories,
             // Sub categories for the cascading Parent Category > Category > Sub Category dropdowns.
-            'product_sub_categories' => \App\Models\ProductSubCategory::orderBy('product_sub_category_name')->get(['id', 'product_category_id', 'product_sub_category_name', 'product_sub_category_status']),
+            'product_sub_categories' => ProductSubCategory::orderBy('product_sub_category_name')->get(['id', 'product_category_id', 'product_sub_category_name', 'product_sub_category_status']),
             // 'branches' => $branches,
             'brands' => $brands,
             'units' => $units,
@@ -388,9 +406,8 @@ class ProductController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  \App\Product  $product
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function update(Request $request, $id)
     {
@@ -399,16 +416,17 @@ class ProductController extends Controller
             $message = 'Item updated successfully.';
             if ($request->has('enable_variants') && $request->enable_variants == '1') {
                 $variantCount = $product->product_variants()->count();
-                $message .= ' ' . $variantCount . ' variant(s) updated.';
+                $message .= ' '.$variantCount.' variant(s) updated.';
             }
+
             return redirect()->route('products.index')->with('messageupdate', $message);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return redirect()->back()
                 ->withErrors($e->errors())
                 ->withInput();
         } catch (\Exception $e) {
             return redirect()->back()
-                ->with('messagedelete', 'Error: ' . $e->getMessage())
+                ->with('messagedelete', 'Error: '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -416,22 +434,25 @@ class ProductController extends Controller
     public function destroy($id)
     {
         $product = $this->productService->soft_delete_product($id);
+
         return redirect()->route('products.index')->with('messagedelete', 'Item deleted successfully.');
     }
 
     public function force_delete_product($id)
     {
         $product = $this->productService->force_delete_product($id);
+
         return redirect()->route('products.index')->with('messagedelete', 'Item permanently deleted successfully.');
     }
 
     public function restore_inactive_product($id)
     {
         $product = $this->productService->restore_inactive_product($id);
+
         return redirect()->route('products.index')->with('messagerestore', 'Item restored successfully.');
     }
 
-    //delete product gallery photo
+    // delete product gallery photo
     public function delete_product_photo(Request $request)
     {
 
@@ -440,7 +461,7 @@ class ProductController extends Controller
         $productRecordId = $request->recordId;
         $productRecord = Product::find($productRecordId);
 
-        if (!$productRecord) {
+        if (! $productRecord) {
             return response()->json(['success' => false, 'message' => 'Product record not found.']);
         }
 
@@ -456,13 +477,14 @@ class ProductController extends Controller
             // Update the JSON field in the database
             $productRecord->product_image_gallery = json_encode(array_values($updatedAttachments));
             $productRecord->save();
+
             return response()->json(['success' => true, 'message' => 'Product photo deleted successfully.']);
         }
-        
+
         return response()->json(['success' => false, 'message' => 'Product photo not found .']);
     }
 
-    //search products
+    // search products
     public function search_products(Request $request)
     {
         $searched_products_data = $this->productService->filter_products($request);
@@ -477,6 +499,7 @@ class ProductController extends Controller
             'products' => $products,
             'priceTypeEnabled' => is_price_type_enabled(),
         ];
+
         return view('backend.pages_backend.products.searched_products', $data);
     }
 }

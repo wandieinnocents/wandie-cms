@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Goals;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\GoalRequest;
 use App\Models\Goal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,9 +14,13 @@ class GoalController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = Goal::class;
+
     protected string $viewPath = 'backend.pages_backend.goals';
+
     protected string $routeBase = 'cms.goals';
+
     protected string $label = 'Goal';
+
     protected array $uploadFields = [];
 
     public function __construct()
@@ -58,22 +63,16 @@ class GoalController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(GoalRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
-        $record = new Goal();
+        $record = new Goal;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -98,17 +97,11 @@ class GoalController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(GoalRequest $request, $id)
     {
         $record = Goal::findOrFail($id);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

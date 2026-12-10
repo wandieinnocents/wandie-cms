@@ -43,7 +43,9 @@ php artisan tenants:run website:seed-demo --tenants=acme   # any artisan command
 php artisan tenants:rollback --tenants=acme
 ```
 
-**Provisioning** (`TenantProvisioner::create`, used by both the command and the console):
+The same operations are available over HTTP in the **platform API** (`/api/platform/v1`, see the API Guide §4) and in the platform console.
+
+**Provisioning** (`TenantProvisioner::create`, used by the command, the console and the platform API through `TenantManager::provision`):
 1. Validate the id and domains. Central domains, reserved ids and duplicates are rejected.
 2. `Tenant::create()` fires `TenantCreated`, which runs `CreateDatabase` then `MigrateDatabase`. This runs synchronously and takes about a minute for ~170 migrations.
 3. Inside the tenant, with **no authenticated user**: run `TenantDatabaseSeeder`, set the site name and contact email, then create the tenant's **Super Admin**.
@@ -83,12 +85,12 @@ Geography is central:
 
 | Area | Rule | Why |
 |---|---|---|
-| Cache | Wrap keys with `app(TenantContext::class)->cacheKey('my-key')` | The file cache is shared; `CacheTenancyBootstrapper` is off (no tag support) until Redis arrives |
+| Cache | Wrap keys with `app(TenantContext::class)->cacheKey('my-key')` | With Redis or Memcached (`CACHE_DRIVER`) `CacheTenancyBootstrapper` tags every key per tenant and `cacheKey()` leaves keys as they are; with the file or database cache it is off (no tag support) and `cacheKey()` adds the tenant prefix |
 | Singletons | Register stateful services with `$this->app->scoped()`, never `singleton()` | Queue workers serve many tenants in one process. `ScopeTenantCaches` flushes scoped instances on every tenant switch |
 | Static properties | Don't keep tenant data in static properties | They survive across tenants in workers |
 | Queue | Just `dispatch()`; the tenant is restored in the worker. Jobs are stored centrally (`config/queue.php` → `connection: central`) | One worker serves all tenants |
 | Files (private) | Use `Storage::disk('local')`. It resolves to `storage/tenant<id>/app` | Done automatically by `FilesystemTenancyBootstrapper` |
-| Files (public uploads) | ⚠️ `public/uploads` is **still shared** (roadmap phase 2). Use the existing helpers so the later switch is one change | |
+| Files (public uploads) | Save through `UploadService` / `public_upload_path()`: new files go to `public/uploads/tenants/<id>/...` (`upload_root()`). Delete with `delete_public_upload()`, which refuses other tenants' files (`owned_upload_file()`) | `public/` is shared by every tenant |
 | Assets | `asset()` is **global** (`asset_helper_tenancy=false`) so theme CSS/JS keeps working. Use `tenant_asset()` for tenant-owned files served through stancl's asset route | |
 | Auth user ids | In central code (platform console) the default guard is `platform`, so `auth()->id()` is a **central** user id. Never write it into tenant tables (see `TenantProvisioner::withoutAuthenticatedUser`) | Broken foreign keys / wrong attribution |
 | Permissions | spatie's cache key is switched per tenant automatically. After changing roles in code, call `app(PermissionRegistrar::class)->forgetCachedPermissions()` inside the tenant | |
@@ -105,16 +107,18 @@ Geography is central:
 5. To test a **custom domain** locally, add `127.0.0.1 www.demo-site.test` to `C:\Windows\System32\drivers\etc\hosts`, then `herd link` that name as well, and attach it with `--domain=www.demo-site.test`.
 6. Run a worker for queued jobs: `php artisan queue:work`.
 
-> `php artisan serve` (Laravel 9) strips most environment variables from the server process. Prefer Herd.
+> Prefer Herd over `php artisan serve`: it serves every `*.wandiecms.test` subdomain. Command-line tools (curl, scripts) may not resolve Herd's wildcard subdomains; pin the host, e.g. `curl --resolve demo.wandiecms.test:80:127.0.0.1 http://demo.wandiecms.test/api/v1/site`.
 
 ## 7. Verifying isolation (manual or automated)
 
-These checks were run when phase 1 was built. Keep them as the basis for automated tests.
+These checks are automated in `tests/Feature` (run `php vendor/bin/phpunit`; see `tests/TenancyTestCase.php`): `Tenancy/*` for resolution, sessions and uploads, `Api/*` for tokens, abilities and visibility, `Platform/*` for the console, platform API, plans, domains, webhooks and backups. Use the list below for a manual check on a new server.
 
 - [ ] `demo.wandiecms.test/` → 200. `nope.wandiecms.test/` → 404. `wandiecms.test/admin/dashboard` (a tenant route on a central host) → 404.
 - [ ] A token from `POST demo…/api/v1/auth/token` works on `demo…/api/v1/me` and gets **401** on `other…/api/v1/me`.
+- [ ] A platform token (`POST <central>/api/platform/v1/auth/token`) gets **401** on `demo…/api/v1/me`; a site token gets **401** on `<central>/api/platform/v1/me`; `demo…/api/platform/v1/tenants` is **404**.
 - [ ] Suspend a tenant in the console → its site and API return **403**. Activate → 200.
 - [ ] Data created in tenant A is not visible in tenant B.
 - [ ] A job dispatched in tenant A runs in tenant A (check a setting it writes).
 - [ ] After `tenancy()->end()`, `PermissionRegistrar::$cacheKey` is back to `spatie.permission.cache`.
-- [ ] Deleting a provisioned tenant drops its database. Deleting an imported one keeps it.
+- [ ] Deleting a provisioned tenant drops its database and deletes `public/uploads/tenants/<id>` and `storage/tenant<id>` (backups stay). Deleting an imported one keeps all of it.
+- [ ] Suspending a site in the console shows a `tenants.suspend` line under "Recent activity" on its page.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Services\Platform\TenantManager;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreTenantRequest extends FormRequest
@@ -13,20 +14,11 @@ class StoreTenantRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
-            'name' => ['required', 'string', 'max:120'],
-            'subdomain' => ['required', 'string', 'max:50', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/'],
-            'admin_email' => ['required', 'email', 'max:190'],
-            'custom_domain' => ['nullable', 'string', 'max:190', 'regex:/^(?!-)[a-z0-9.-]+\.[a-z]{2,}$/i'],
-            'plan' => ['nullable', 'string', 'max:50'],
-        ];
+        return TenantManager::provisionRules();
     }
 
     public function messages(): array
     {
-        return [
-            'subdomain.regex' => 'Use lowercase letters, numbers and single dashes only.',
-            'custom_domain.regex' => 'Enter a bare domain such as www.example.com.',
-        ];
+        return TenantManager::provisionMessages();
     }
 }

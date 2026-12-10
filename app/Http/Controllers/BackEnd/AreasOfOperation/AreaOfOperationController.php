@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\AreasOfOperation;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\AreaOfOperationRequest;
 use App\Models\AreaOfOperation;
 use App\Models\Country;
 use App\Models\District;
@@ -15,9 +16,13 @@ class AreaOfOperationController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = AreaOfOperation::class;
+
     protected string $viewPath = 'backend.pages_backend.areas_of_operation';
+
     protected string $routeBase = 'cms.areas_of_operation';
+
     protected string $label = 'Area of Operation';
+
     protected array $uploadFields = [];
 
     public function __construct()
@@ -63,25 +68,16 @@ class AreaOfOperationController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(AreaOfOperationRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'country_id' => ['nullable', 'integer', 'exists:central.countries,id'],
-            'district_id' => ['nullable', 'integer', 'exists:central.districts,id'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'map_url' => ['nullable', new \App\Rules\WebAddress, 'max:2048'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
-        $record = new AreaOfOperation();
+        $record = new AreaOfOperation;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -108,20 +104,11 @@ class AreaOfOperationController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(AreaOfOperationRequest $request, $id)
     {
         $record = AreaOfOperation::findOrFail($id);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'country_id' => ['nullable', 'integer', 'exists:central.countries,id'],
-            'district_id' => ['nullable', 'integer', 'exists:central.districts,id'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'map_url' => ['nullable', new \App\Rules\WebAddress, 'max:2048'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

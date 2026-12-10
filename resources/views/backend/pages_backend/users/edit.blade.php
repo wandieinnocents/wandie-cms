@@ -36,7 +36,9 @@
 
 
 
-    {!! Form::model($user, ['method' => 'PATCH', 'route' => ['users.update', $user->id]]) !!}
+    <form method="POST" action="{{ route('users.update', $user->id) }}">
+    @csrf
+    @method('PATCH')
     {{ csrf_field() }}
     <input type="hidden" name="updated_by" value="{{ $logged_in_user_id }}" class="form-control">
 
@@ -46,7 +48,7 @@
                 <div class="col">
                     <div class="form-group">
                         <label for="" class="form-label">First Name</label>
-                        {!! Form::text('first_name', $user->first_name ?? '', ['placeholder' => '', 'class' => 'form-control']) !!}
+                        <input type="text" name="first_name" value="{{ old('first_name', $user->first_name ?? '') }}" placeholder="" class="form-control">
 
                         @if ($errors->has('first_name'))
                             <div class="alert alert-danger mt-3" role="alert">
@@ -69,7 +71,7 @@
                 <div class="col">
                     <div class="form-group">
                         <label for="" class="form-label">Last Name</label>
-                        {!! Form::text('last_name', $user->last_name ?? '', ['placeholder' => '', 'class' => 'form-control']) !!}
+                        <input type="text" name="last_name" value="{{ old('last_name', $user->last_name ?? '') }}" placeholder="" class="form-control">
                         @if ($errors->has('last_name'))
                             {{-- <span class="text-danger text-left">{{ $errors->first('last_name') }}</span> --}}
                             <div class="alert alert-danger mt-3" role="alert">
@@ -115,7 +117,7 @@
                 <div class="col">
                     <div class="form-group">
                         <label for="" class="form-label">Phone</label>
-                        {!! Form::text('phone', $user->phone ?? '', ['placeholder' => '', 'class' => 'form-control']) !!}
+                        <input type="text" name="phone" value="{{ old('phone', $user->phone ?? '') }}" placeholder="" class="form-control">
                         @if ($errors->has('phone'))
                             <div class="alert alert-danger mt-3" role="alert">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
@@ -137,7 +139,7 @@
                     <div class="form-group">
                         <label for="" class="form-label">Email</label>
 
-                        {!! Form::text('email', $user->email ?? '', ['placeholder' => '', 'class' => 'form-control']) !!}
+                        <input type="text" name="email" value="{{ old('email', $user->email ?? '') }}" placeholder="" class="form-control">
                         @if ($errors->has('email'))
                             {{-- <span class="text-danger text-left">{{ $errors->first('email') }}</span> --}}
                             <div class="alert alert-danger mt-3" role="alert">
@@ -214,7 +216,7 @@
                 <div class="col">
                     <div class="form-group">
                         <label for="" class="form-label">Pin</label>
-                        {!! Form::password('pin', ['placeholder' => 'Leave blank to keep current PIN', 'class' => 'form-control']) !!}
+                        <input type="password" name="pin" placeholder="Leave blank to keep current PIN" class="form-control">
 
                         @if ($errors->has('pin'))
                             <div class="alert alert-danger mt-3" role="alert">
@@ -256,20 +258,24 @@
                 <div class="col">
                     <div class="form-group">
                         <label for="" class="form-label">Password</label>
-                        {!! Form::password('password', ['placeholder' => '*********', 'class' => 'form-control']) !!}
+                        <input type="password" name="password" placeholder="*********" class="form-control">
                     </div><br>
                 </div>
                 <div class="col">
                     <div class="form-group">
                         <label for="" class="form-label">Confirm Password</label>
 
-                        {!! Form::password('confirm-password', ['placeholder' => '*********', 'class' => 'form-control']) !!}
+                        <input type="password" name="confirm-password" placeholder="*********" class="form-control">
                     </div><br>
                 </div>
                 <div class="col">
                     <div class="form-group">
                         <label for="" class="form-label">Role</label>
-                        {!! Form::select('roles[]', $roles, $userRole, ['class' => 'form-control', 'multiple']) !!}
+                        <select name="roles[]" class="form-control" multiple>
+    @foreach ($roles as $optionValue => $optionLabel)
+        <option value="{{ $optionValue }}" @selected(in_array($optionValue, (array) old('roles', $userRole)))>{{ $optionLabel }}</option>
+    @endforeach
+</select>
                     </div><br>
                 </div>
 
@@ -284,7 +290,7 @@
 
         </div>
     </div>
-    {!! Form::close() !!}
+    </form>
 @endsection
 
 @section('extra_scripts')

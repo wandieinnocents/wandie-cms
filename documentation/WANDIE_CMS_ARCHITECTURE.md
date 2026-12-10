@@ -4,11 +4,14 @@
 
 ```
                         ┌──────────────────────────────────────────┐
-  wandiecms.com  ─────► │ CENTRAL CONTEXT  (routes/web.php)        │
-  (CENTRAL_DOMAINS)     │  Platform console: tenants, geography    │──► wandie_cms_central
-                        │  guard: platform (CentralUser)           │     tenants, domains,
-                        └──────────────────────────────────────────┘     central_users, queue_jobs,
-                                                                         failed_jobs, countries,
+  wandiecms.com  ─────► │ CENTRAL CONTEXT  (routes/web.php,        │
+  (CENTRAL_DOMAINS)     │   routes/platform_api.php)               │──► wandie_cms_central
+                        │  Platform console + /api/platform/v1:    │     tenants, domains,
+                        │  tenants, domains, backups, geography    │     central_users,
+                        │  guards: platform (session),             │     personal_access_tokens
+                        │          platform-api (Sanctum)          │     (platform tokens),
+                        └──────────────────────────────────────────┘     queue_jobs, failed_jobs,
+                                                                         countries,
   acme.wandiecms.com ─┐ ┌──────────────────────────────────────────┐     districts … villages
   www.acme.com ───────┼►│ TENANT CONTEXT (routes/tenant.php,       │
   beta.wandiecms.com ─┘ │                 routes/api.php)          │──► wandie_cms_acme
@@ -20,14 +23,14 @@
 
 - **Central database** (`wandie_cms_central`):
   - the tenant registry (`tenants`, `domains`)
-  - platform administrators (`central_users`)
+  - platform administrators (`central_users`) and their API tokens (`personal_access_tokens`)
   - the queue (`queue_jobs`, `failed_jobs`)
   - **shared reference data** (geography)
 - **Tenant databases** (`wandie_cms_<id>`): everything that belongs to one client site — staff users, roles and permissions, CMS content, shop, projects, settings, API tokens.
 
 ## 2. Request lifecycle (tenant)
 
-1. A request arrives for `acme.wandiecms.com`. Routes are registered in this order: `routes/api.php` and `routes/web.php` (by `RouteServiceProvider`), then `routes/tenant.php` (by `TenancyServiceProvider`). The central routes are bound to the central domains with `Route::domain()`, so they match there first; every other host falls through to the tenant routes.
+1. A request arrives for `acme.wandiecms.com`. Routes are registered in this order: `routes/platform_api.php`, `routes/api.php` and `routes/web.php` (by `RouteServiceProvider`), then `routes/tenant.php` (by `TenancyServiceProvider`). The central routes are bound to the central domains with `Route::domain()`, so they match there first; every other host falls through to the tenant routes.
 2. Middleware stack on tenant routes:
 
    | Middleware | Purpose |
@@ -60,14 +63,17 @@ app/
 │   │   │   ├── DashboardController.php
 │   │   │   ├── TenantController.php
 │   │   │   └── GeographyController.php
-│   │   ├── Api/V1/                      TENANT API (AuthTokenController, SiteController, + legacy JWT)
+│   │   ├── Api/Platform/                CENTRAL platform API (/api/platform/v1)
+│   │   ├── Api/V1/                      TENANT API: one folder per section; Admin/ = back-office API
 │   │   ├── BackEnd/                     TENANT back office (unchanged)
 │   │   └── FrontEnd/                    TENANT public website (unchanged)
 │   ├── Middleware/
 │   │   ├── EnsureTenantIsActive.php     alias tenant.active
-│   │   └── EnsureJwtBelongsToTenant.php alias tenant.jwt (legacy JWT only)
+│   │   └── EnsurePlatformAbility.php    alias platform.ability (platform API token abilities)
 │   ├── Requests/Admin/StoreTenantRequest.php
-│   └── Resources/V1/                    SiteResource, UserResource
+│   └── Resources/
+│       ├── V1/                          ContentResource, SiteResource, UserResource
+│       └── Platform/TenantResource.php
 ├── Listeners/Tenancy/ScopeTenantCaches.php
 ├── Models/
 │   ├── Tenant.php                       central
@@ -78,7 +84,11 @@ app/
 └── Services/
     ├── Tenancy/TenantContext.php        current tenant, cacheKey(), url()
     ├── Provisioning/TenantProvisioner.php  create / importLegacy / importGeography / suspend / delete
-    └── Api/ApiResponse.php              JSON envelope
+    ├── Platform/                        TenantManager, DomainManager, PlanLimits, TenantBackups,
+    │                                    TenantUsage, GeographyService (console + platform API)
+    ├── Website/<Section>/               content logic (website + site API)
+    ├── Admin/<Section>/                 back-office API logic; Admin/Configuration/SettingsService
+    └── Api/ApiResponse.php              JSON envelope (Api/Docs: Postman field catalogue)
 
 database/
 ├── migrations/          CENTRAL: tenants, domains, central_users, queue, tokens, geography
@@ -90,12 +100,13 @@ database/
 
 routes/
 ├── web.php          CENTRAL console (domain-bound)
+├── platform_api.php CENTRAL platform API (domain-bound, /api/platform/v1)
 ├── tenant.php       wraps tenant_app.php in tenancy middleware
 ├── tenant_app.php   the original web routes (website + /admin back office)
 ├── website_public.php, cms.php   included by tenant_app.php
 └── api.php          TENANT API (/api/v1)
 
-documentation/       these guides
+documentation/       these guides; postman/ = the API collection and environments (php artisan api:postman)
 ```
 
 ## 4. Layering rules
@@ -127,9 +138,10 @@ To make a model central:
 | Who | Model / table | Guard | Where |
 |---|---|---|---|
 | Platform admin | `CentralUser` / `central_users` (central) | `platform` (session) | central domains, `/login`, `/admin/*` |
+| Platform API client | `CentralUser` + central `personal_access_tokens` | `platform-api` (Sanctum, provider `central_users`) | central domains, `/api/platform/v1/*` |
 | Tenant staff | `User` / `users` (tenant) | `web` (session) | tenant host, `/login`, `/admin/*` |
 | API client | `User` + `personal_access_tokens` (tenant) | `sanctum` | tenant host, `/api/v1/*` |
-| Legacy API | `User` + JWT (`tenant` claim) | `api` | tenant host, deprecated `/api/v1/login…` |
 
 - Tenant sessions are separated by host. **`SESSION_DOMAIN` must stay empty**: a shared parent cookie domain would make a login on `a.wandiecms.com` valid on `b.wandiecms.com`.
 - Sanctum tokens live in each tenant database, so a token from tenant A can't be found in tenant B.
+- Platform tokens live in the central database. The `sanctum` guard only accepts `User` tokenables and `platform-api` only `CentralUser`, so neither kind of token works on the other API even if ids collide.

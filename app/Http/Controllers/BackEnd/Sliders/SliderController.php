@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Sliders;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\SliderRequest;
 use App\Models\Slider;
 use App\Models\SliderPlacement;
 use Illuminate\Http\Request;
@@ -14,9 +15,13 @@ class SliderController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = Slider::class;
+
     protected string $viewPath = 'backend.pages_backend.sliders';
+
     protected string $routeBase = 'cms.sliders';
+
     protected string $label = 'Slider';
+
     protected array $uploadFields = ['image'];
 
     public function __construct()
@@ -61,27 +66,17 @@ class SliderController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(SliderRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'subtitle' => ['nullable', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'slider_placement_id' => ['required', 'integer', 'exists:slider_placements,id,deleted_at,NULL'],
-            'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/sliders', []);
 
-        $record = new Slider();
+        $record = new Slider;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -107,21 +102,11 @@ class SliderController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(SliderRequest $request, $id)
     {
         $record = Slider::findOrFail($id);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'subtitle' => ['nullable', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'slider_placement_id' => ['required', 'integer', 'exists:slider_placements,id,deleted_at,NULL'],
-            'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

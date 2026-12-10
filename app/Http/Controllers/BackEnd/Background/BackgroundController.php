@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Background;
 
 use App\Http\Controllers\Controller;
 use App\Models\WebsiteSetting;
+use App\Services\Admin\Configuration\SettingsService;
 use Illuminate\Http\Request;
 
 /** About Us > Background: the organization's introduction (title, sub title and background text). */
@@ -23,15 +24,9 @@ class BackgroundController extends Controller
         return view('backend.pages_backend.background.edit', compact('settings'));
     }
 
-    public function update(Request $request)
+    public function update(Request $request, SettingsService $settings)
     {
-        $data = $request->validate([
-            'title' => ['nullable', 'string', 'max:255'],
-            'subtitle' => ['nullable', 'string', 'max:255'],
-            'background' => ['nullable', 'string'],
-        ]);
-
-        WebsiteSetting::saveGroup('background', $data);
+        $settings->save('background', $request);
 
         return redirect()->route('cms.background.edit')->with('messageupdate', 'Background saved.');
     }

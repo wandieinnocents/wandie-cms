@@ -2,32 +2,31 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
-use Spatie\Permission\Traits\HasRoles;
-use App\Models\EmergencyCase;
-use Tymon\JWTAuth\Contracts\JWTSubject;
-use Spatie\Permission\Models\Role;
 use App\Http\Requests\Users\StoreUserRequest;
-// use App\Http\Requests\Users\UpdateUserRequest;
-use Illuminate\Database\Eloquent\SoftDeletes;
-
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-
-use Hash;
-
-
-// login activity
 use Haruncpi\LaravelUserActivity\Traits\Loggable;
+use Hash;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Http\Request;
+// use App\Http\Requests\Users\UpdateUserRequest;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Models\Role;
+// login activity
+use Spatie\Permission\Traits\HasRoles;
 
-
-class User extends Authenticatable implements JWTSubject
+class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable, HasRoles, Loggable,SoftDeletes;
+    use HasApiTokens, HasFactory, HasRoles, Loggable, Notifiable,SoftDeletes;
+
+    /**
+     * Roles and permissions are stored for the "web" guard. Without this, Spatie uses
+     * the request's default guard, which is "sanctum" on API calls, and no API user
+     * (other than a Super Admin) would match their own permissions.
+     */
+    protected $guard_name = 'web';
 
     /**
      * The attributes that are mass assignable.
@@ -68,53 +67,36 @@ class User extends Authenticatable implements JWTSubject
         'email_verified_at' => 'datetime',
     ];
 
-
-
     // relationship
-  
-
-   /**
-     * Get the identifier that will be stored in the subject claim of the JWT.
-     *
-     * @return mixed
-     */
-    public function getJWTIdentifier() {
-        return $this->getKey();
-    }
-
-   /**
-     * Return a key value array, containing any custom claims to be added to the JWT.
-     *
-     * @return array
-     */
-    
-    public function getJWTCustomClaims() {
-        // Bind legacy JWTs to the issuing tenant (checked by EnsureJwtBelongsToTenant).
-        return ['tenant' => tenancy()->initialized ? tenant('id') : null];
-    }  
 
     // getAllUsers
-    public static function get_all_users(){
+    public static function get_all_users()
+    {
         // pick all users
-        $users = self::orderBy('id','DESC')->paginate(100);
+        $users = self::orderBy('id', 'DESC')->paginate(100);
+
         return $users;
     }
 
     // create users
-    public static function store_user(StoreUserRequest $request){
+    public static function store_user(StoreUserRequest $request)
+    {
         // pick all fields from request
         $input = $request->all();
         $input['password'] = Hash::make($input['password']);
 
         // capture user
         $user = self::create($input);
+
         return $user;
 
     }
 
-    //get single user by id
-    public static function get_user_by_id($id){
+    // get single user by id
+    public static function get_user_by_id($id)
+    {
         $user = User::findOrFail($id);
+
         return $user;
     }
 
@@ -128,7 +110,8 @@ class User extends Authenticatable implements JWTSubject
     }
 
     // update user
-    public static function update_user(Request $request, $id){
+    public static function update_user(Request $request, $id)
+    {
 
         // $input = $request()->validate()->all();
         // if(!empty($input['password'])){
@@ -144,13 +127,6 @@ class User extends Authenticatable implements JWTSubject
         // $user->assignRole($request->input('roles'));
         // return $user;
 
-    }
-    
-
-
-    // relationships
-    public function amenities(){
-        return $this->hasMany(Amenity::class);
     }
 
     /**
@@ -171,4 +147,19 @@ class User extends Authenticatable implements JWTSubject
         return $query->whereNotIn('id', $superAdminUserIds);
     }
 
+    public const SUPER_ADMIN = 'Super Admin';
+
+    public const ADMIN = 'Admin';
+
+    /** Super Admins pass every permission check (Gate::before in AuthServiceProvider). */
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole(self::SUPER_ADMIN);
+    }
+
+    /** Admin or Super Admin. */
+    public function isAdmin(): bool
+    {
+        return $this->hasAnyRole([self::ADMIN, self::SUPER_ADMIN]);
+    }
 }

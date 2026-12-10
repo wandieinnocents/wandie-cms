@@ -3,26 +3,24 @@
 namespace App\Http\Controllers\BackEnd\Payments;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use KingFlamez\Rave\Facades\Rave as Flutterwave;
 use App\Models\CustomerPayment;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-
-
-
+use Illuminate\Support\Facades\Log;
+use KingFlamez\Rave\Facades\Rave as Flutterwave;
 
 class PaymentsController extends Controller
 {
-
     public function create()
     {
         return view('backend.pages_backend.payments.create');
     }
+
     public function store(Request $request)
     {
 
         // dd($request->all());
-        //This generates a payment reference
+        // This generates a payment reference
         $reference = Flutterwave::generateReference();
 
         // Enter the details of the payment
@@ -32,18 +30,18 @@ class PaymentsController extends Controller
             'amount' => $request->input('amount'),
             'email' => request()->email,
             'tx_ref' => $reference,
-            'currency' => "UGX",
+            'currency' => 'UGX',
             'redirect_url' => route('callback'),
             'customer' => [
 
                 'email' => request()->email,
-                "name" => request()->name
+                'name' => request()->name,
             ],
 
-            "customizations" => [
-                "title" => 'Business Monitor',
-                "description" => "Making payment from " . request()->first_name . " " .  request()->first_name . " to " . "Business Monitor"
-            ]
+            'customizations' => [
+                'title' => 'Business Monitor',
+                'description' => 'Making payment from '.request()->first_name.' '.request()->first_name.' to '.'Business Monitor',
+            ],
         ];
 
         // save payment to flutterwave server
@@ -51,7 +49,7 @@ class PaymentsController extends Controller
         // dd($payment);
 
         // store data to local db
-        $customer_payment = new CustomerPayment();
+        $customer_payment = new CustomerPayment;
         $customer_payment->customer_full_name = $request->input('name');
         $customer_payment->customer_phone_number = $request->input('customer_phone_number');
         $customer_payment->customer_email = $request->input('email');
@@ -61,7 +59,7 @@ class PaymentsController extends Controller
         $customer_payment->transaction_reference = $reference;
         $customer_payment->transaction_reference = $reference;
         $customer_payment->customer_phone_number = $request->input('phone');
-        $customer_payment->payment_status =  $payment['status'];
+        $customer_payment->payment_status = $payment['status'];
         $customer_payment->payment_type = $request->input('payment_type');
         $customer_payment->customer_message = $request->input('customer_message');
         $customer_payment->created_by = Auth::user()->id;
@@ -78,32 +76,30 @@ class PaymentsController extends Controller
         return redirect($payment['data']['link']);
     }
 
-
+    /**
+     * Flutterwave sends the payer back here (public route). Never trust the query
+     * string: the transaction is verified with Flutterwave before anything is shown.
+     */
     public function callback()
     {
+        $status = (string) request('status');
 
-        $status = request()->status;
+        if ($status === 'successful') {
+            try {
+                $data = Flutterwave::verifyTransaction(Flutterwave::getTransactionIDFromCallback());
+            } catch (\Throwable $e) {
+                report($e);
+                $data = null;
+            }
 
-        //if payment is successful
-        if ($status ==  'successful') {
+            $verified = ($data['status'] ?? null) === 'success' && ($data['data']['status'] ?? null) === 'successful';
+            Log::info('Rave callback', ['verified' => $verified, 'tx_ref' => $data['data']['tx_ref'] ?? null]);
 
-            $transactionID = Flutterwave::getTransactionIDFromCallback();
-            $data = Flutterwave::verifyTransaction($transactionID);
-
-            dd($data);
-        } elseif ($status ==  'cancelled') {
-            //Put desired action/code after transaction has been cancelled here
-        } else {
-            //Put desired action/code after transaction has failed here
+            return redirect('/')->with($verified ? 'success' : 'error', $verified
+                ? 'Thank you, your payment was received.'
+                : 'We could not confirm your payment. Please contact us.');
         }
-        // Get the transaction from your DB using the transaction reference (txref)
-        // Check if you have previously given value for the transaction. If you have, redirect to your successpage else, continue
-        // Confirm that the currency on your db transaction is equal to the returned currency
-        // Confirm that the db transaction amount is equal to the returned amount
-        // Update the db transaction record (including parameters that didn't exist before the transaction is completed. for audit purpose)
-        // Give value for the transaction
-        // Update the transaction to note that you have given value for the transaction
-        // You can also redirect to your success page from here
 
+        return redirect('/')->with('error', $status === 'cancelled' ? 'The payment was cancelled.' : 'The payment did not go through.');
     }
 }

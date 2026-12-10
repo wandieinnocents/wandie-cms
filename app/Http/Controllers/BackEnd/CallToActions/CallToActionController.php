@@ -4,10 +4,10 @@ namespace App\Http\Controllers\BackEnd\CallToActions;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\CallToActionRequest;
 use App\Models\CallToAction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 
 /**
  * Call to action bands for the website pages. The sidebar opens this list from each
@@ -18,9 +18,13 @@ class CallToActionController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = CallToAction::class;
+
     protected string $viewPath = 'backend.pages_backend.call_to_actions';
+
     protected string $routeBase = 'cms.call_to_actions';
+
     protected string $label = 'Call To Action';
+
     protected array $uploadFields = ['background_image'];
 
     public function __construct()
@@ -65,12 +69,12 @@ class CallToActionController extends Controller
         return view($this->viewPath.'.create', ['record' => null, 'for' => $this->pageFilter($request)]);
     }
 
-    public function store(Request $request)
+    public function store(CallToActionRequest $request)
     {
         $data = $this->validated($request);
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/call_to_actions', []);
 
-        $record = new CallToAction();
+        $record = new CallToAction;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -93,7 +97,7 @@ class CallToActionController extends Controller
         return view($this->viewPath.'.edit', ['record' => $record, 'for' => $this->pageFilter($request)]);
     }
 
-    public function update(Request $request, $id)
+    public function update(CallToActionRequest $request, $id)
     {
         $record = CallToAction::findOrFail($id);
         $data = $this->validated($request);
@@ -126,33 +130,9 @@ class CallToActionController extends Controller
         return redirect()->route('cms.call_to_actions.index', $this->forParam($request))->with('messagedelete', 'Call To Action moved to trash.');
     }
 
-    private function validated(Request $request): array
+    private function validated(CallToActionRequest $request): array
     {
-        // Site paths (/quote), full links, www. links, #anchors, tel: and mailto: are all allowed.
-        $link = ['nullable', 'string', 'max:2048', 'regex:/^(\/|#|https?:\/\/|www\.|tel:|mailto:)/i'];
-
-        $data = $request->validate([
-            'page' => ['required', Rule::in(array_keys(CallToAction::activePages()))],
-            'title' => ['required', 'string', 'max:255'],
-            'subtitle' => ['nullable', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'button1_text' => ['nullable', 'required_with:button1_url', 'string', 'max:60'],
-            'button1_url' => array_merge($link, ['required_with:button1_text']),
-            'button1_icon' => ['nullable', 'string', 'max:255'],
-            'button2_text' => ['nullable', 'required_with:button2_url', 'string', 'max:60'],
-            'button2_url' => array_merge($link, ['required_with:button2_text']),
-            'button2_icon' => ['nullable', 'string', 'max:255'],
-            'background_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ], [
-            'button1_url.regex' => 'Start the link with /, https://, www., #, tel: or mailto:',
-            'button2_url.regex' => 'Start the link with /, https://, www., #, tel: or mailto:',
-        ], [
-            'button1_text' => 'button 1 text', 'button1_url' => 'button 1 link', 'button1_icon' => 'button 1 icon',
-            'button2_text' => 'button 2 text', 'button2_url' => 'button 2 link', 'button2_icon' => 'button 2 icon',
-            'sort_order' => 'display order',
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

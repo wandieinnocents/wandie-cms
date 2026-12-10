@@ -1,11 +1,11 @@
 {{-- Site footer. Its text comes from Website Configuration > Footer and Website Settings. --}}
 @php
-    $footer = app(\App\Services\Website\FrontendContent::class)->footer();
+    $footer = app(\App\Services\Website\Site\FrontendContent::class)->footer();
     $footerCompany = company_profile()->company_name;
-    $brand = app(\App\Services\Website\FrontendContent::class)->branding(); // Website Settings: footer logo
+    $brand = app(\App\Services\Website\Site\FrontendContent::class)->branding(); // Website Settings: footer logo
     // Company name for the copyright line: "BUILD MAX CONTRACTORS (U) LTD" → "BuildMax Contractors (U) Ltd".
     $footerCompany = str_ireplace('Build Max', 'BuildMax', \Illuminate\Support\Str::title(mb_strtolower((string) $footerCompany)));    // Quick links, split evenly over two columns so the footer stays balanced.
-    $content = app(\App\Services\Website\FrontendContent::class);
+    $content = app(\App\Services\Website\Site\FrontendContent::class);
     $quickLinks = array_values(array_filter([
         ['Home', route('home')],
         ['About Us', route('about')],

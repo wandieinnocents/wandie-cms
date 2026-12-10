@@ -132,7 +132,7 @@
                          'show' => false hides an item for now; remove it to bring the item back. --}}
                     @php
                         $user = Auth::user();
-                        $can = fn (array $permissions) => $user->hasRole('Super Admin') || $user->canAny($permissions);
+                        $can = fn (array $permissions) => $user->canAny($permissions);
                         $reconciliationPermissions = ['stock-reconciliation-create', 'stock-reconciliation-list', 'view-product-stock-reconciliations', 'edit-product-stock-reconciliation', 'view-product-stock-reconciliation-details', 'delete-product-stock-reconciliation'];
                         $stockReportPermissions = ['view-running-out-of-stock-products', 'view-out-of-stock-products', 'view-stock-sheets', 'view-stock-movements', 'view-stock-valuation', 'view-stock-by-branch'];
                         $inventoryMenus = [
@@ -241,8 +241,7 @@
                             Auth::user()->can('view-running-out-of-stock-products') || Auth::user()->can('view-out-of-stock-products') ||
                             Auth::user()->can('stock-reconciliation-create') || Auth::user()->can('stock-reconciliation-list') ||
                             Auth::user()->can('view-stock-sheets') || Auth::user()->can('view-stock-movements') ||
-                            Auth::user()->can('view-stock-valuation') || Auth::user()->can('view-stock-by-branch') ||
-                            Auth::user()->hasRole('Super Admin')))
+                            Auth::user()->can('view-stock-valuation') || Auth::user()->can('view-stock-by-branch')))
                         <li class="nav-item {{ request()->is('admin/menu/supply-chain*') || request()->is('admin/menu/inventory*') || request()->is('admin/brands*') || request()->is('admin/units*') || request()->is('admin/products*') || request()->is('admin/parent_product_categories*') || request()->is('admin/product_categories*') || request()->is('admin/purchases*') || request()->is('admin/stores*') || request()->is('admin/stock*') || request()->is('admin/product_stock_reconciliation*') ? 'active' : '' }}">
                             <a href="{{ route('menu.supply_chain') }}" class="nav-link">
                                 <i class="link-icon" data-feather="truck"></i>
@@ -268,8 +267,7 @@
                     --}}
 
                     @if (
-                        Auth::user()->hasRole('Super Admin')
-                        || Auth::user()->hasRole('Admin')
+                        Auth::user()->isAdmin()
                         || ((Auth::user()->can('staff-position-create') || Auth::user()->can('staff-position-list') || Auth::user()->can('branch-create') || Auth::user()->can('branch-list') || Auth::user()->can('supplier-create') || Auth::user()->can('supplier-list') || Auth::user()->can('client-create') || Auth::user()->can('client-list') || Auth::user()->can('payment-method-create')))
                         || (is_module_active(3) && (Auth::user()->can('role-create') || Auth::user()->can('role-list') || Auth::user()->can('user-create') || Auth::user()->can('user-list') || Auth::user()->can('activity_log-list')))
                         || (is_module_active(7) && (Auth::user()->can('general-settings') || Auth::user()->can('activate-modules')))
@@ -286,7 +284,7 @@
                     @endif
 
                     <li class="nav-item">
-                        <a href="{{ route('logout') }}" class="nav-link">
+                        <a href="{{ route('logout') }}" class="nav-link" data-logout>
                             <i class="link-icon" data-feather="log-out"></i>
                             <span class="link-title">Logout</span>
                         </a>
@@ -446,7 +444,7 @@
 
 
                     <li class="dropdown-item py-2">
-                        <a href="{{ route('logout') }}" class="text-body ms-0">
+                        <a href="{{ route('logout') }}" class="text-body ms-0" data-logout>
                             <i class="me-2 icon-md" data-feather="log-out"></i>
                             <span>Log Out</span>
                         </a>
@@ -602,6 +600,7 @@ class="footer d-flex flex-column flex-md-row align-items-center justify-content-
 @include('partials.sweetalert')
 {{-- @include('partials.mobile_bottom_nav') --}}
 @include('partials.page_loader')
+@include('partials.logout_form')
 </body>
 
 

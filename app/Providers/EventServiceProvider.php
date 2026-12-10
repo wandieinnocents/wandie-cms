@@ -7,16 +7,6 @@ use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Event;
 
-// observers
-use App\Observers\AmmenityObserver;
-use App\Observers\ApartmentCategoryObserver;
-use App\Observers\ApartmentObserver;
-
-// models
-use App\Models\Amenity;
-use App\Models\ApartmentCategory;
-use App\Models\Apartment;
-
 class EventServiceProvider extends ServiceProvider
 {
     /**
@@ -37,13 +27,7 @@ class EventServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        // ammentity observer
-        Amenity::observe(AmmenityObserver::class);
-        // apartment category observer
-        ApartmentCategory::observe(ApartmentCategoryObserver::class);
-        // apartment observer
-        Apartment::observe(ApartmentObserver::class);
-
+        //
     }
 
     /**

@@ -1,9 +1,0 @@
-
-- testing
--  Roles and permissions :
-https://www.itsolutionstuff.com/post/laravel-8-user-roles-and-permissions-tutorialexample.html
-- Report generation
-// https://techsolutionstuff.com/post/how-to-generate-pdf-using-dompdf-in-laravel-9
-// https://www.binaryboxtuts.com/php-tutorials/generating-pdf-from-html-in-laravel-8/
-
-

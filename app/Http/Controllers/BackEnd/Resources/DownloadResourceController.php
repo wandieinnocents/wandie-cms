@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Resources;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\DownloadResourceRequest;
 use App\Models\DownloadResource;
 use App\Models\ResourceCategory;
 use Illuminate\Http\Request;
@@ -15,9 +16,13 @@ class DownloadResourceController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = DownloadResource::class;
+
     protected string $viewPath = 'backend.pages_backend.resources';
+
     protected string $routeBase = 'cms.resources';
+
     protected string $label = 'Resource';
+
     protected array $uploadFields = ['featured_image', 'file'];
 
     public function __construct()
@@ -64,13 +69,13 @@ class DownloadResourceController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(DownloadResourceRequest $request)
     {
         $data = $this->validated($request, true);
         $data = $this->withFileDetails($request, $data);
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/resources', []);
 
-        $record = new DownloadResource();
+        $record = new DownloadResource;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -96,7 +101,7 @@ class DownloadResourceController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(DownloadResourceRequest $request, $id)
     {
         $record = DownloadResource::findOrFail($id);
 
@@ -119,11 +124,9 @@ class DownloadResourceController extends Controller
     {
         $record = DownloadResource::findOrFail($id);
 
-        $path = ltrim((string) parse_url((string) $record->file, PHP_URL_PATH), '/');
-        $source = $path !== '' ? realpath(public_path($path)) : false;
-        $root = realpath(public_path('uploads'));
+        $source = owned_upload_file($record->file);
 
-        abort_unless($source && $root && str_starts_with($source, $root.DIRECTORY_SEPARATOR) && is_file($source), 404);
+        abort_unless($source, 404);
 
         $extension = pathinfo($source, PATHINFO_EXTENSION);
         $name = (Str::slug((string) $record->title) ?: 'resource-'.$record->id).($extension !== '' ? '.'.$extension : '');
@@ -150,20 +153,9 @@ class DownloadResourceController extends Controller
         return redirect()->route('cms.resources.index')->with('messagedelete', 'Resource moved to trash.');
     }
 
-    private function validated(Request $request, bool $creating): array
+    private function validated(DownloadResourceRequest $request, bool $creating): array
     {
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'resource_category_id' => ['required', 'integer', 'exists:resource_categories,id'],
-            'featured_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'file' => [$creating ? 'required' : 'nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip,jpg,jpeg,png,webp', 'max:20480'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ], [], [
-            'resource_category_id' => 'category',
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

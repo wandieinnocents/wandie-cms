@@ -5,18 +5,22 @@ namespace App\Http\Controllers\BackEnd\Products;
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
 use App\Models\DiscountCategory;
+use App\Services\Admin\Inventory\DiscountCategoryRecordService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
+/** Saving and deleting go through DiscountCategoryRecordService (shared with the API). */
 class DiscountCategoryController extends Controller
 {
     use ManagesCmsRecords;
 
     protected string $modelClass = DiscountCategory::class;
+
     protected string $viewPath = 'backend.pages_backend.discount_categories';
+
     protected string $routeBase = 'discount_categories';
+
     protected string $label = 'Discount Category';
+
     protected array $uploadFields = [];
 
     public function __construct()
@@ -58,27 +62,9 @@ class DiscountCategoryController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, DiscountCategoryRecordService $service)
     {
-        $id = null;
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
-
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:discount_categories,slug'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
-
-        $data['is_active'] = $request->boolean('is_active');
-        $data['sort_order'] = $data['sort_order'] ?? 0;
-
-        $record = new DiscountCategory();
-        $record->fill($data);
-        $record->created_by = Auth::id();
-        $record->updated_by = Auth::id();
-        $record->save();
+        $service->store($request, $request->user());
 
         return redirect()->route('discount_categories.index')->with('messagesave', 'Discount Category created successfully.');
     }
@@ -99,25 +85,9 @@ class DiscountCategoryController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(Request $request, $id, DiscountCategoryRecordService $service)
     {
-        $record = DiscountCategory::findOrFail($id);
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
-
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:discount_categories,slug,'.$id],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
-
-        $data['is_active'] = $request->boolean('is_active');
-        $data['sort_order'] = $data['sort_order'] ?? 0;
-
-        $record->fill($data);
-        $record->updated_by = Auth::id();
-        $record->save();
+        $service->change(DiscountCategory::findOrFail($id), $request, $request->user());
 
         return redirect()->route('discount_categories.index')->with('messageupdate', 'Discount Category updated successfully.');
     }
@@ -129,16 +99,14 @@ class DiscountCategoryController extends Controller
         ], 'Discount category duplicated. It stays inactive until you turn it on.');
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id, DiscountCategoryRecordService $service)
     {
         $record = DiscountCategory::findOrFail($id);
-        if ($record->products()->exists()) {
+        if ($service->inUse($record)) {
             return back()->with('messagedelete_error', 'This category is still used by product discounts.');
         }
 
-        $record->updated_by = Auth::id();
-        $record->save();
-        $record->delete();
+        $service->remove($record, $request->user());
 
         return redirect()->route('discount_categories.index')->with('messagedelete', 'Discount Category moved to trash.');
     }

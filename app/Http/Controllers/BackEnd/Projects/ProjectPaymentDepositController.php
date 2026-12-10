@@ -2,19 +2,30 @@
 
 namespace App\Http\Controllers\BackEnd\Projects;
 
+use App\Http\Controllers\Concerns\RequiresPermissions;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Services\Projects\ProjectPaymentDepositService;
+use App\Models\PaymentMethod;
 use App\Models\Project;
 use App\Models\ProjectPaymentDeposits;
-use App\Models\PaymentMethod;
 use App\Models\User;
+use App\Services\Projects\ProjectPaymentDepositService;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
-
 
 class ProjectPaymentDepositController extends Controller
 {
-    public function __construct(protected ProjectPaymentDepositService $projectPaymentDepositService){
+    use RequiresPermissions;
+
+    public function __construct(protected ProjectPaymentDepositService $projectPaymentDepositService)
+    {
+        $this->requirePermissions([
+            'project-payment-deposit-list' => ['index'],
+            'project-payment-deposit-create' => ['create', 'store'],
+            'project-payment-deposit-show' => ['show'],
+            'project-payment-deposit-edit' => ['edit', 'update'],
+            'project-payment-deposit-delete' => ['destroy'],
+        ]);
 
     }
 
@@ -43,7 +54,7 @@ class ProjectPaymentDepositController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -53,12 +64,12 @@ class ProjectPaymentDepositController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request)
     {
         $project_payment_deposit = $this->projectPaymentDepositService->store_project_payment_deposit($request);
+
         return redirect()->route('project_payment_deposits.index', ['project_id' => $project_payment_deposit->project_id])->with('messagesave', 'Project payment deposit created successfully');
     }
 
@@ -66,7 +77,7 @@ class ProjectPaymentDepositController extends Controller
      * Display the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function show($id)
     {
@@ -77,7 +88,7 @@ class ProjectPaymentDepositController extends Controller
      * Show the form for editing the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit($id)
     {
@@ -87,13 +98,13 @@ class ProjectPaymentDepositController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function update(Request $request, $id)
     {
         $project_payment_deposit = $this->projectPaymentDepositService->update_project_payment_deposit($request, $id);
+
         return redirect()->route('project_payment_deposits.index', ['project_id' => $project_payment_deposit->project_id])->with('messageupdate', 'Project payment deposit updated successfully');
     }
 
@@ -101,11 +112,12 @@ class ProjectPaymentDepositController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy($id)
     {
         $project_payment_deposit = $this->projectPaymentDepositService->delete_project_payment_deposit($id);
+
         return redirect()->route('project_payment_deposits.index', ['project_id' => $project_payment_deposit->project_id])->with('messagedelete', 'Project payment deposit deleted successfully');
     }
 }

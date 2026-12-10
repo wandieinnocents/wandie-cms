@@ -4,19 +4,23 @@ namespace App\Http\Controllers\BackEnd\WebsiteProjectCategories;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\WebsiteProjectCategoryRequest;
 use App\Models\WebsiteProjectCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class WebsiteProjectCategoryController extends Controller
 {
     use ManagesCmsRecords;
 
     protected string $modelClass = WebsiteProjectCategory::class;
+
     protected string $viewPath = 'backend.pages_backend.website_project_categories';
+
     protected string $routeBase = 'cms.project_categories';
+
     protected string $label = 'Project Category';
+
     protected array $uploadFields = ['image'];
 
     public function __construct()
@@ -59,26 +63,17 @@ class WebsiteProjectCategoryController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(WebsiteProjectCategoryRequest $request)
     {
         $id = null;
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:website_project_categories,slug'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/project_categories', []);
 
-        $record = new WebsiteProjectCategory();
+        $record = new WebsiteProjectCategory;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -103,20 +98,11 @@ class WebsiteProjectCategoryController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(WebsiteProjectCategoryRequest $request, $id)
     {
         $record = WebsiteProjectCategory::findOrFail($id);
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:website_project_categories,slug,'.$id],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

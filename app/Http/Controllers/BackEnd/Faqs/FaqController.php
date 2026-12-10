@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Faqs;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\FaqRequest;
 use App\Models\Faq;
 use App\Models\FaqCategory;
 use Illuminate\Http\Request;
@@ -14,9 +15,13 @@ class FaqController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = Faq::class;
+
     protected string $viewPath = 'backend.pages_backend.faqs';
+
     protected string $routeBase = 'cms.faqs';
+
     protected string $label = 'FAQ';
+
     protected array $uploadFields = [];
 
     public function __construct()
@@ -61,23 +66,16 @@ class FaqController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(FaqRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'question' => ['required', 'string', 'max:255'],
-            'faq_category_id' => ['required', 'integer', 'exists:faq_categories,id,deleted_at,NULL'],
-            'answer' => ['required', 'string', 'max:10000'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
-        $record = new Faq();
+        $record = new Faq;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -103,18 +101,11 @@ class FaqController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(FaqRequest $request, $id)
     {
         $record = Faq::findOrFail($id);
 
-        $data = $request->validate([
-            'question' => ['required', 'string', 'max:255'],
-            'faq_category_id' => ['required', 'integer', 'exists:faq_categories,id,deleted_at,NULL'],
-            'answer' => ['required', 'string', 'max:10000'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

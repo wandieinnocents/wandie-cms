@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\SocialLinks;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\SocialLinkRequest;
 use App\Models\SocialLink;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,9 +14,13 @@ class SocialLinkController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = SocialLink::class;
+
     protected string $viewPath = 'backend.pages_backend.social_links';
+
     protected string $routeBase = 'cms.social_links';
+
     protected string $label = 'Social Media Link';
+
     protected array $uploadFields = [];
 
     public function __construct()
@@ -58,23 +63,16 @@ class SocialLinkController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(SocialLinkRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'platform' => ['required', 'string', 'max:255'],
-            // "#" is a placeholder for a link that is not known yet.
-            'url' => array_merge(['required', 'max:2048'], $request->input('url') === '#' ? [] : [new \App\Rules\WebAddress]),
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
-        $record = new SocialLink();
+        $record = new SocialLink;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -99,18 +97,11 @@ class SocialLinkController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(SocialLinkRequest $request, $id)
     {
         $record = SocialLink::findOrFail($id);
 
-        $data = $request->validate([
-            'platform' => ['required', 'string', 'max:255'],
-            // "#" is a placeholder for a link that is not known yet.
-            'url' => array_merge(['required', 'max:2048'], $request->input('url') === '#' ? [] : [new \App\Rules\WebAddress]),
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

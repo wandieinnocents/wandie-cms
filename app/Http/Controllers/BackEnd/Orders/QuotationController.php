@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\BackEnd\Orders;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\FrontEnd\ShopController;
 use App\Models\Quotation;
+use App\Services\Website\Shop\QuotationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -15,7 +15,7 @@ class QuotationController extends Controller
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
-            abort_unless(is_module_active(ShopController::QUOTATIONS_MODULE), 403);
+            abort_unless(is_module_active(QuotationService::MODULE), 403);
 
             return $next($request);
         });

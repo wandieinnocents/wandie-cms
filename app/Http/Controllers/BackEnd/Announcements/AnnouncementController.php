@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Announcements;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\AnnouncementRequest;
 use App\Models\Announcement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,9 +14,13 @@ class AnnouncementController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = Announcement::class;
+
     protected string $viewPath = 'backend.pages_backend.announcements';
+
     protected string $routeBase = 'cms.announcements';
+
     protected string $label = 'Announcement';
+
     protected array $uploadFields = ['attachment'];
 
     public function __construct()
@@ -58,28 +63,18 @@ class AnnouncementController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(AnnouncementRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'content' => ['required', 'string'],
-            'attachment' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip,jpg,jpeg,png,webp', 'max:20480'],
-            'publish_at' => ['nullable', 'date'],
-            'expires_at' => ['nullable', 'date', 'after_or_equal:publish_at'],
-            'is_pinned' => ['nullable', 'boolean'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_pinned'] = $request->boolean('is_pinned');
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/announcements', []);
 
-        $record = new Announcement();
+        $record = new Announcement;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -104,21 +99,11 @@ class AnnouncementController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(AnnouncementRequest $request, $id)
     {
         $record = Announcement::findOrFail($id);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'content' => ['required', 'string'],
-            'attachment' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip,jpg,jpeg,png,webp', 'max:20480'],
-            'publish_at' => ['nullable', 'date'],
-            'expires_at' => ['nullable', 'date', 'after_or_equal:publish_at'],
-            'is_pinned' => ['nullable', 'boolean'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_pinned'] = $request->boolean('is_pinned');
         $data['is_active'] = $request->boolean('is_active');

@@ -19,7 +19,7 @@
         1 => ['text' => $homeHero->button1_text ?? null, 'url' => $homeHero ? $heroHref($homeHero->button1_url) : null],
         2 => ['text' => $homeHero->button2_text ?? null, 'url' => $homeHero ? $heroHref($homeHero->button2_url) : null],
     ];
-    $homeContent = app(\App\Services\Website\FrontendContent::class);
+    $homeContent = app(\App\Services\Website\Site\FrontendContent::class);
     $heroSlides = $homeContent->slides('home-hero');
     $homeGoals = $homeContent->goals();
     $heroSentence = $heroWords ? $heroTitle.' '.implode(', ', array_map('strtolower', $heroWords)).'.' : $heroTitle;

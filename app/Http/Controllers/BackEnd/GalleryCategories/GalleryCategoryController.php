@@ -4,19 +4,23 @@ namespace App\Http\Controllers\BackEnd\GalleryCategories;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\GalleryCategoryRequest;
 use App\Models\GalleryCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class GalleryCategoryController extends Controller
 {
     use ManagesCmsRecords;
 
     protected string $modelClass = GalleryCategory::class;
+
     protected string $viewPath = 'backend.pages_backend.gallery_categories';
+
     protected string $routeBase = 'cms.gallery_categories';
+
     protected string $label = 'Album';
+
     protected array $uploadFields = ['image'];
 
     public function __construct()
@@ -60,12 +64,12 @@ class GalleryCategoryController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(GalleryCategoryRequest $request)
     {
         $data = $this->validated($request, null);
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/gallery_categories', []);
 
-        $record = new GalleryCategory();
+        $record = new GalleryCategory;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -90,7 +94,7 @@ class GalleryCategoryController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(GalleryCategoryRequest $request, $id)
     {
         $record = GalleryCategory::findOrFail($id);
 
@@ -125,19 +129,9 @@ class GalleryCategoryController extends Controller
         return redirect()->route('cms.gallery_categories.index')->with('messagedelete', 'Album moved to trash.');
     }
 
-    private function validated(Request $request, ?int $id): array
+    private function validated(GalleryCategoryRequest $request, ?int $id): array
     {
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
-
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:gallery_categories,slug'.($id ? ','.$id : '')],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

@@ -12,7 +12,7 @@
     // Inline @section values arrive already escaped; decode once so {{ }} below escapes exactly once.
     $pageTitle = html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES) ?: 'BuildMax Contractors | Hardware, Building Materials & Construction';
     $pageDescription = html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES) ?: 'Shop quality building materials and hire expert construction services from BuildMax Contractors.';
-    $siteBrand = app(\App\Services\Website\FrontendContent::class)->branding(); // Website Settings: logo, favicon
+    $siteBrand = app(\App\Services\Website\Site\FrontendContent::class)->branding(); // Website Settings: logo, favicon
     $favicon = $siteBrand['favicon'];
     // Picture shown when a page is shared on WhatsApp, Facebook, X or LinkedIn: the page's own, else the logo.
     $ogImage = trim($__env->yieldContent('og_image')) ?: ($siteBrand['logo'] ?? null);
@@ -91,7 +91,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{{ frontend_asset('js/icons.js') }}"></script>
 <script src="{{ frontend_asset('js/data.js') }}"></script>
-@php $shopCatalog = app(\App\Services\Website\ShopCatalog::class)->payload(); @endphp
+@php $shopCatalog = app(\App\Services\Website\Shop\ShopCatalog::class)->payload(); @endphp
 <script>
     // Shop catalogue from Products in the admin. It replaces the template's demo products,
     // and the demo-only groupings (shop by trade / project, deal banners) are switched off.
@@ -108,7 +108,7 @@
     window.BM_CONFIG.quoteValidityDays = @json((int) config('shop.quote_validity_days'));
     window.BM_ENDPOINTS = { order: @json(route('shop.orders.store')), quote: @json(route('shop.quotations.store')) };
 @php
-    $siteContent = app(\App\Services\Website\FrontendContent::class);
+    $siteContent = app(\App\Services\Website\Site\FrontendContent::class);
     $siteGallery = $siteContent->gallery();
 @endphp
     // Contact details and social links (Website Configuration), services (Services) and

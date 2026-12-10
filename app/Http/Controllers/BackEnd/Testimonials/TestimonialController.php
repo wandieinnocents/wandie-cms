@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Testimonials;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\TestimonialRequest;
 use App\Models\Testimonial;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,9 +14,13 @@ class TestimonialController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = Testimonial::class;
+
     protected string $viewPath = 'backend.pages_backend.testimonials';
+
     protected string $routeBase = 'cms.testimonials';
+
     protected string $label = 'Testimonial';
+
     protected array $uploadFields = ['photo'];
 
     public function __construct()
@@ -58,28 +63,18 @@ class TestimonialController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(TestimonialRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'author_name' => ['required', 'string', 'max:255'],
-            'author_title' => ['nullable', 'string', 'max:255'],
-            'organization' => ['nullable', 'string', 'max:255'],
-            'quote' => ['required', 'string', 'max:10000'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'rating' => ['nullable', 'integer', 'min:1', 'max:5'],
-            'is_featured' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/testimonials', []);
 
-        $record = new Testimonial();
+        $record = new Testimonial;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -104,21 +99,11 @@ class TestimonialController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(TestimonialRequest $request, $id)
     {
         $record = Testimonial::findOrFail($id);
 
-        $data = $request->validate([
-            'author_name' => ['required', 'string', 'max:255'],
-            'author_title' => ['nullable', 'string', 'max:255'],
-            'organization' => ['nullable', 'string', 'max:255'],
-            'quote' => ['required', 'string', 'max:10000'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'rating' => ['nullable', 'integer', 'min:1', 'max:5'],
-            'is_featured' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_active'] = $request->boolean('is_active');

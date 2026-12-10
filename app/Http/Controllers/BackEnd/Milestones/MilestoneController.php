@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Milestones;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\MilestoneRequest;
 use App\Models\Milestone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,9 +14,13 @@ class MilestoneController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = Milestone::class;
+
     protected string $viewPath = 'backend.pages_backend.milestones';
+
     protected string $routeBase = 'cms.milestones';
+
     protected string $label = 'Milestone';
+
     protected array $uploadFields = ['image'];
 
     public function __construct()
@@ -58,25 +63,17 @@ class MilestoneController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(MilestoneRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'year' => ['required', 'integer', 'min:1000', 'max:9999'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/milestones', []);
 
-        $record = new Milestone();
+        $record = new Milestone;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -101,19 +98,11 @@ class MilestoneController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(MilestoneRequest $request, $id)
     {
         $record = Milestone::findOrFail($id);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'year' => ['required', 'integer', 'min:1000', 'max:9999'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

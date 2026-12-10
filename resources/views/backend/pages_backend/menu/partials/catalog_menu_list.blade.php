@@ -203,7 +203,7 @@
 @if ($catalogGroup === 'purchases' && is_module_active(10) && (
     Auth::user()->can('purchase-create') || Auth::user()->can('purchase-list') ||
     Auth::user()->can('purchase-edit') || Auth::user()->can('purchase-delete') ||
-    Auth::user()->can('purchase-view') || Auth::user()->hasRole('Super Admin')
+    Auth::user()->can('purchase-view')
 ))
     <h6 class="text-muted text-uppercase small mb-2">
         @include('backend.pages_backend.menu.partials.section_info', [
@@ -256,8 +256,7 @@
     Auth::user()->can('view-product-stock-reconciliations') || Auth::user()->can('edit-product-stock-reconciliation') ||
     Auth::user()->can('view-product-stock-reconciliation-details') || Auth::user()->can('delete-product-stock-reconciliation') ||
     Auth::user()->can('view-stock-sheets') || Auth::user()->can('view-stock-movements') ||
-    Auth::user()->can('view-stock-valuation') || Auth::user()->can('view-stock-by-branch') ||
-    Auth::user()->hasRole('Super Admin')
+    Auth::user()->can('view-stock-valuation') || Auth::user()->can('view-stock-by-branch')
 ))
     <div class="row g-2 mb-3">
         @include('backend.pages_backend.menu.partials.link', [
@@ -268,7 +267,7 @@
         ])
     </div>
 
-    @if (Auth::user()->can('view-running-out-of-stock-products') || Auth::user()->can('view-out-of-stock-products') || Auth::user()->hasRole('Super Admin'))
+    @if (Auth::user()->can('view-running-out-of-stock-products') || Auth::user()->can('view-out-of-stock-products'))
         <h6 class="text-muted text-uppercase small mb-2">
             @include('backend.pages_backend.menu.partials.section_info', [
                 'label' => 'Stock Alerts',
@@ -276,7 +275,7 @@
             ])
         </h6>
         <div class="row g-2 mb-3">
-            @if (Auth::user()->can('view-running-out-of-stock-products') || Auth::user()->hasRole('Super Admin'))
+            @if (Auth::user()->can('view-running-out-of-stock-products'))
                 @include('backend.pages_backend.menu.partials.link', [
                     'href' => '/admin/stock/products/running_out_of_stock',
                     'label' => 'Running out of Stock',
@@ -284,7 +283,7 @@
                     'tip' => 'Products that are below the stock alert level.',
                 ])
             @endif
-            @if (Auth::user()->can('view-out-of-stock-products') || Auth::user()->hasRole('Super Admin'))
+            @if (Auth::user()->can('view-out-of-stock-products'))
                 @include('backend.pages_backend.menu.partials.link', [
                     'href' => '/admin/stock/products/out_of_stock',
                     'label' => 'Out of Stock',
@@ -298,8 +297,7 @@
     @if (
         Auth::user()->can('stock-reconciliation-create') || Auth::user()->can('stock-reconciliation-list') ||
         Auth::user()->can('view-product-stock-reconciliations') || Auth::user()->can('edit-product-stock-reconciliation') ||
-        Auth::user()->can('view-product-stock-reconciliation-details') || Auth::user()->can('delete-product-stock-reconciliation') ||
-        Auth::user()->hasRole('Super Admin')
+        Auth::user()->can('view-product-stock-reconciliation-details') || Auth::user()->can('delete-product-stock-reconciliation')
     )
         <h6 class="text-muted text-uppercase small mb-2">
             @include('backend.pages_backend.menu.partials.section_info', [
@@ -308,7 +306,7 @@
             ])
         </h6>
         <div class="row g-2 mb-3">
-            @if (Auth::user()->can('stock-reconciliation-create') || Auth::user()->hasRole('Super Admin'))
+            @if (Auth::user()->can('stock-reconciliation-create'))
                 @include('backend.pages_backend.menu.partials.link', [
                     'href' => '/admin/product_stock_reconciliation/create',
                     'label' => 'Reconcile Stock',
@@ -319,8 +317,7 @@
             @if (
                 Auth::user()->can('stock-reconciliation-list') || Auth::user()->can('stock-reconciliation-create') ||
                 Auth::user()->can('view-product-stock-reconciliations') || Auth::user()->can('edit-product-stock-reconciliation') ||
-                Auth::user()->can('view-product-stock-reconciliation-details') || Auth::user()->can('delete-product-stock-reconciliation') ||
-                Auth::user()->hasRole('Super Admin')
+                Auth::user()->can('view-product-stock-reconciliation-details') || Auth::user()->can('delete-product-stock-reconciliation')
             )
                 @include('backend.pages_backend.menu.partials.link', [
                     'href' => '/admin/product_stock_reconciliation',
@@ -338,8 +335,7 @@
         Auth::user()->can('view-product-stock-reconciliations') || Auth::user()->can('edit-product-stock-reconciliation') ||
         Auth::user()->can('view-product-stock-reconciliation-details') || Auth::user()->can('delete-product-stock-reconciliation') ||
         Auth::user()->can('view-stock-sheets') || Auth::user()->can('view-stock-movements') ||
-        Auth::user()->can('view-stock-valuation') || Auth::user()->can('view-stock-by-branch') ||
-        Auth::user()->hasRole('Super Admin')
+        Auth::user()->can('view-stock-valuation') || Auth::user()->can('view-stock-by-branch')
     )
         <h6 class="text-muted text-uppercase small mb-2">
             @include('backend.pages_backend.menu.partials.section_info', [
@@ -353,7 +349,7 @@
                 Auth::user()->can('stock-reconciliation-create') || Auth::user()->can('stock-reconciliation-list') ||
                 Auth::user()->can('view-product-stock-reconciliations') || Auth::user()->can('edit-product-stock-reconciliation') ||
                 Auth::user()->can('view-product-stock-reconciliation-details') || Auth::user()->can('delete-product-stock-reconciliation') ||
-                Auth::user()->can('view-stock-sheets') || Auth::user()->hasRole('Super Admin')
+                Auth::user()->can('view-stock-sheets')
             )
                 @include('backend.pages_backend.menu.partials.link', [
                     'href' => '/admin/stores/stock_sheets',
@@ -368,7 +364,7 @@
                 Auth::user()->can('stock-reconciliation-create') || Auth::user()->can('stock-reconciliation-list') ||
                 Auth::user()->can('view-product-stock-reconciliations') || Auth::user()->can('edit-product-stock-reconciliation') ||
                 Auth::user()->can('view-product-stock-reconciliation-details') || Auth::user()->can('delete-product-stock-reconciliation') ||
-                Auth::user()->can('view-stock-movements') || Auth::user()->hasRole('Super Admin')
+                Auth::user()->can('view-stock-movements')
             )
                 @include('backend.pages_backend.menu.partials.link', [
                     'href' => '/admin/stores/stock_movements',
@@ -383,7 +379,7 @@
                 Auth::user()->can('stock-reconciliation-create') || Auth::user()->can('stock-reconciliation-list') ||
                 Auth::user()->can('view-product-stock-reconciliations') || Auth::user()->can('edit-product-stock-reconciliation') ||
                 Auth::user()->can('view-product-stock-reconciliation-details') || Auth::user()->can('delete-product-stock-reconciliation') ||
-                Auth::user()->can('view-stock-valuation') || Auth::user()->hasRole('Super Admin')
+                Auth::user()->can('view-stock-valuation')
             )
                 @include('backend.pages_backend.menu.partials.link', [
                     'href' => '/admin/stores/stock_valuation',
@@ -398,7 +394,7 @@
                 Auth::user()->can('stock-reconciliation-create') || Auth::user()->can('stock-reconciliation-list') ||
                 Auth::user()->can('view-product-stock-reconciliations') || Auth::user()->can('edit-product-stock-reconciliation') ||
                 Auth::user()->can('view-product-stock-reconciliation-details') || Auth::user()->can('delete-product-stock-reconciliation') ||
-                Auth::user()->can('view-stock-by-branch') || Auth::user()->hasRole('Super Admin')
+                Auth::user()->can('view-stock-by-branch')
             )
                 @include('backend.pages_backend.menu.partials.link', [
                     'href' => '/admin/stores/stock_by_branch',
@@ -412,7 +408,7 @@
                 Auth::user()->can('stock-reconciliation-create') || Auth::user()->can('stock-reconciliation-list') ||
                 Auth::user()->can('view-product-stock-reconciliations') || Auth::user()->can('edit-product-stock-reconciliation') ||
                 Auth::user()->can('view-product-stock-reconciliation-details') || Auth::user()->can('delete-product-stock-reconciliation') ||
-                Auth::user()->can('view-stock-sheets') || Auth::user()->hasRole('Super Admin')
+                Auth::user()->can('view-stock-sheets')
             )
                 @include('backend.pages_backend.menu.partials.link', [
                     'href' => '/admin/stores/product_expiry',

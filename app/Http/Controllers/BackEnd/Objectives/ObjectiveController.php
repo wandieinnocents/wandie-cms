@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Objectives;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\ObjectiveRequest;
 use App\Models\Objective;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,9 +14,13 @@ class ObjectiveController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = Objective::class;
+
     protected string $viewPath = 'backend.pages_backend.objectives';
+
     protected string $routeBase = 'cms.objectives';
+
     protected string $label = 'Objective';
+
     protected array $uploadFields = [];
 
     public function __construct()
@@ -58,22 +63,16 @@ class ObjectiveController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(ObjectiveRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
-        $record = new Objective();
+        $record = new Objective;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -98,17 +97,11 @@ class ObjectiveController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(ObjectiveRequest $request, $id)
     {
         $record = Objective::findOrFail($id);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

@@ -2,41 +2,40 @@
 
 namespace App\Http\Controllers\BackEnd\Clients;
 
+use App\Http\Controllers\Concerns\RequiresPermissions;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Clients\StoreClientRequest;
-use App\Http\Requests\Clients\UpdateClientRequest;
 use App\Models\Client;
 use App\Models\Country;
-use App\Models\EducationHistory;
-use App\Models\EmploymentHistory;
-use App\Models\VolunteerHistory;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon;
-use App\Models\County;
 use App\Models\User;
-use App\Models\District;
-use App\Models\Job;
-use App\Models\Parish;
-use App\Models\SubCounty;
-use App\Models\Village;
 use App\Services\Clients\ClientService;
-use Illuminate\Pagination\LengthAwarePaginator;
-
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class ClientController extends Controller
 {
+    use RequiresPermissions;
+
     protected $clientService;
 
     public function __construct(ClientService $clientService)
     {
+        $this->requirePermissions([
+            'client-list' => ['index', 'search_clients'],
+            'client-create' => ['create', 'store', 'storeAjax'],
+            'client-show' => ['show'],
+            'client-edit' => ['edit', 'update'],
+            'client-delete' => ['destroy'],
+        ]);
+
         $this->clientService = $clientService;
     }
 
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -50,9 +49,9 @@ class ClientController extends Controller
             'clients_count' => $clients_count,
             'users_array' => $users_array,
         ];
+
         return view('backend.pages_backend.clients.index', $data);
     }
-
 
     public function search_clients(Request $request)
     {
@@ -60,33 +59,33 @@ class ClientController extends Controller
         $searched_data_string = null;
         $search_query = $request->input('dates');
 
-        if (isset($request['client_name']) && !empty($request['client_name'])) {
+        if (isset($request['client_name']) && ! empty($request['client_name'])) {
             $query->where(function ($q) use ($request) {
-                $q->where('first_name', 'like', '%' . $request['client_name'] . '%')
-                    ->orWhere('last_name', 'like', '%' . $request['client_name'] . '%')
-                    ->orWhere('other_names', 'like', '%' . $request['client_name'] . '%');
+                $q->where('first_name', 'like', '%'.$request['client_name'].'%')
+                    ->orWhere('last_name', 'like', '%'.$request['client_name'].'%')
+                    ->orWhere('other_names', 'like', '%'.$request['client_name'].'%');
             });
-            $searched_data_string = "Showing Clients 🚀 with name like " . $request['client_name'];
-        } elseif (!empty($request['dates'])) {
+            $searched_data_string = 'Showing Clients 🚀 with name like '.$request['client_name'];
+        } elseif (! empty($request['dates'])) {
             switch ($request['dates']) {
                 case 'today':
                     $query->whereDate('created_at', Carbon::today());
-                    $searched_data_string = "Showing  records of all clients 🚀 registered today ";
+                    $searched_data_string = 'Showing  records of all clients 🚀 registered today ';
                     break;
                 case 'yesterday':
                     $query->whereDate('created_at', Carbon::yesterday());
-                    $searched_data_string = "Showing  records of all clients 🚀 registered yesterday ";
+                    $searched_data_string = 'Showing  records of all clients 🚀 registered yesterday ';
                     break;
                 case 'custom_date':
-                    if (!empty($request['custom_date'])) {
+                    if (! empty($request['custom_date'])) {
                         $query->whereDate('created_at', $request['custom_date']);
-                        $searched_data_string = "Showing  records of all clients 🚀 registered on  " . long_date($request['custom_date']);
+                        $searched_data_string = 'Showing  records of all clients 🚀 registered on  '.long_date($request['custom_date']);
                     }
                     break;
                 case 'custom_date_range':
-                    if (!empty($request['start_date']) && !empty($request['end_date'])) {
+                    if (! empty($request['start_date']) && ! empty($request['end_date'])) {
                         $query->whereBetween('created_at', [$request['start_date'], $request['end_date']]);
-                        $searched_data_string = "Showing  records of all clients  🚀 registered between " . long_date($request['start_date']) . " and " . long_date($request['end_date']);
+                        $searched_data_string = 'Showing  records of all clients  🚀 registered between '.long_date($request['start_date']).' and '.long_date($request['end_date']);
                     }
                     break;
             }
@@ -141,19 +140,19 @@ class ClientController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
         $countries = Country::orderBy('country_name', 'asc')->get();
+
         return view('backend.pages_backend.clients.create', compact('countries'));
     }
 
     /**
      * Store a newly created resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request)
     {
@@ -165,8 +164,7 @@ class ClientController extends Controller
     /**
      * Store a client via AJAX (returns JSON).
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function storeAjax(Request $request)
     {
@@ -193,7 +191,7 @@ class ClientController extends Controller
      * Display the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function show($id)
     {
@@ -217,62 +215,26 @@ class ClientController extends Controller
      * Show the form for editing the specified resource.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit($id)
     {
         $countries = Country::orderBy('country_name', 'asc')->get();
         $client = Client::findOrFail($id);
+
         return view('backend.pages_backend.clients.edit', compact('countries', 'client'));
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function update(Request $request, $id)
     {
-        $validatedData = $request->validate($this->clientService->validationRules($request, $id));
+        $this->clientService->update($request, $id);
 
-        $client =  Client::findOrFail($id);
-        $client->first_name = $request->first_name;
-        $client->last_name = $request->last_name;
-        $client->other_names = $request->other_names;
-        $client->age = $request->age;
-        $client->email = $request->email;
-        $client->profession = $request->profession;
-        $client->phone = $request->phone;
-        $client->organization = $request->organization;
-        $client->client_type = $request->client_type ?: Client::TYPE_INDIVIDUAL;
-        $client->tin = $request->tin;
-        $client->business_registration_number = $request->business_registration_number;
-        $client->country_id = $request->country_id;
-        $client->address = $request->address;
-        $client->client_status = $request->client_status;
-        $client->website = $request->website;
-        $client->description = $request->description;
-        $client->created_by = $request->created_by;
-        $client->updated_by = Auth::user()->id;
-
-
-        // client_photo
-        if ($request->hasfile('client_photo')) {
-            $file_featured = $request->file('client_photo');
-            $extension = $file_featured->getClientOriginalExtension();  //get image extension
-            $filename_featured = time() . '.' . $extension;
-            $file_featured->move(public_upload_path('client_photos'), $filename_featured);
-            $client->client_photo = public_upload_url('client_photos', $filename_featured);
-        }
-
-        $client->save();
-        // generate supplier code
-        $client_unique_id = $client->id;
-        $client_code = Client::find($client_unique_id);
-        $client_code->client_code = 'CLI-' . $client_unique_id;
-        $client_code->save();
         return redirect()->route('clients.index')->with('messagesave', 'Client  Updated successfully.');
     }
 
@@ -280,12 +242,12 @@ class ClientController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy($id)
     {
-        $client = Client::findOrFail($id);
-        $client->delete();
+        $this->clientService->delete($id);
+
         return redirect()->route('clients.index')->with('messagedelete', 'Client  Deleted successfully.');
     }
 }

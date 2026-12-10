@@ -23,13 +23,13 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.0.2'
+          php-version: '8.3'
           extensions: mbstring, intl, bcmath, gd, pdo_mysql, zip, xml
           tools: composer
 
       # Install dependencies
       - name: Install Dependencies
-        run: composer update --no-dev --no-interaction --prefer-dist --optimize-autoloader
+        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
       # Deploy to VPS
       - name: Deploy to VPS
@@ -41,14 +41,6 @@ jobs:
         run: |
           echo "$SSH_PRIVATE_KEY" > private_key.pem
           chmod 600 private_key.pem
-          ssh -i private_key.pem -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
-            cd $APP_DIR
-            git pull origin main
-            composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
-            php artisan migrate --force
-            php artisan cache:clear
-            php artisan config:cache
-            php artisan route:cache
-            php artisan view:clear
-            php artisan queue:restart
-          EOF
+          # deploy.sh: pull, install, migrate central + every tenant, rebuild caches, restart workers.
+          ssh -i private_key.pem -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST "cd $APP_DIR && APP_DIR=$APP_DIR bash deploy.sh"
+          rm -f private_key.pem

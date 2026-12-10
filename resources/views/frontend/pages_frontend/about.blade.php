@@ -21,7 +21,7 @@
 @section('content')
 @include('frontend.includes_frontend.page_hero', ['page' => 'about', 'title' => 'About Us', 'subtitle' => 'BuildMax Contractors (U) Ltd: Building the future, one project at a time.'])
 @php
-    $content = app(\App\Services\Website\FrontendContent::class);
+    $content = app(\App\Services\Website\Site\FrontendContent::class);
     $background = $content->background();
     $goals = $content->goals();
     $missionVision = $content->missionVision();
@@ -86,7 +86,7 @@
     @if ($stats->isNotEmpty())
     <div class="row g-3 mt-5">
       @foreach ($stats as $stat)
-      <div class="col-6 col-lg-3"><div class="stat-box"><div class="num">{{ \App\Services\Website\FrontendContent::number($stat->value) }}@if ($stat->suffix)<span>{{ $stat->suffix }}</span>@endif</div><div class="lbl">{{ $stat->label }}</div></div></div>
+      <div class="col-6 col-lg-3"><div class="stat-box"><div class="num">{{ \App\Services\Website\Site\FrontendContent::number($stat->value) }}@if ($stat->suffix)<span>{{ $stat->suffix }}</span>@endif</div><div class="lbl">{{ $stat->label }}</div></div></div>
       @endforeach
     </div>
     @endif

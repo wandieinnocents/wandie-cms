@@ -1,19 +1,28 @@
-#!/bin/bash
-echo "Deploying application ..."
+#!/usr/bin/env bash
+# Deploys Wandie CMS on the server. Run from the application directory, or set APP_DIR.
+#   APP_DIR=/var/www/wandiecms bash deploy.sh
+set -euo pipefail
 
-# Enter the application directory
-cd /home/wanrlnwf/businessmonitor.wanraninc.com/business_monitor
+cd "${APP_DIR:-$(dirname "$0")}"
+echo "Deploying Wandie CMS in $(pwd) ..."
 
-# Pull the latest changes from the repository
-git pull origin main
+php artisan down --retry=15 || true
+trap 'php artisan up' EXIT
 
-# Install/update dependencies
+git pull --ff-only origin "${BRANCH:-main}"
 composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
 
-# Run database migrations
+# Central database, then every tenant database.
 php artisan migrate --force
+php artisan tenants:migrate --force
 
-# Clear caches
-php artisan optimize
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan event:cache
 
-echo "Application deployed!"
+# Workers pick up the new code (webhooks, sign-up provisioning, backups).
+php artisan queue:restart
+
+echo "Deployed."

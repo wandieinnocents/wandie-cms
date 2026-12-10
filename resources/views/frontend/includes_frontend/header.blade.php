@@ -3,9 +3,9 @@
 @php
     $navActive = fn (string ...$routes) => request()->routeIs(...$routes) ? ' active' : '';
     $navCurrent = fn (string ...$routes) => request()->routeIs(...$routes) ? ' aria-current="page"' : '';
-    $brand = app(\App\Services\Website\FrontendContent::class)->branding(); // Website Settings: logo
-    $blogOn = app(\App\Services\Website\FrontendContent::class)->on('blogs');
-    $galleryOn = app(\App\Services\Website\FrontendContent::class)->on('gallery');
+    $brand = app(\App\Services\Website\Site\FrontendContent::class)->branding(); // Website Settings: logo
+    $blogOn = app(\App\Services\Website\Site\FrontendContent::class)->on('blogs');
+    $galleryOn = app(\App\Services\Website\Site\FrontendContent::class)->on('gallery');
 @endphp
 <a class="visually-hidden-focusable position-absolute p-2 bg-white" href="#main">Skip to content</a>
 <div class="topbar py-2 d-none d-md-block">

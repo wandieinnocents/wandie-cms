@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\FrontEnd;
 
 use App\Http\Controllers\Controller;
-use App\Services\Website\MissionVisionService;
+use App\Services\Website\About\MissionVisionService;
 
 /** Home page. The vision and mission band comes from Organization > Mission & Vision. */
 class HomeController extends Controller

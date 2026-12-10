@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\CoreValues;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\CoreValueRequest;
 use App\Models\CoreValue;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,9 +14,13 @@ class CoreValueController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = CoreValue::class;
+
     protected string $viewPath = 'backend.pages_backend.core_values';
+
     protected string $routeBase = 'cms.core_values';
+
     protected string $label = 'Core Value';
+
     protected array $uploadFields = [];
 
     public function __construct()
@@ -58,22 +63,16 @@ class CoreValueController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(CoreValueRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
-        $record = new CoreValue();
+        $record = new CoreValue;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -98,17 +97,11 @@ class CoreValueController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(CoreValueRequest $request, $id)
     {
         $record = CoreValue::findOrFail($id);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

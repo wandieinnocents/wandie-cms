@@ -4,6 +4,7 @@ namespace App\Http\Controllers\BackEnd\Videos;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\VideoRequest;
 use App\Models\Video;
 use App\Models\VideoCategory;
 use Illuminate\Http\Request;
@@ -14,9 +15,13 @@ class VideoController extends Controller
     use ManagesCmsRecords;
 
     protected string $modelClass = Video::class;
+
     protected string $viewPath = 'backend.pages_backend.videos';
+
     protected string $routeBase = 'cms.videos';
+
     protected string $label = 'Video';
+
     protected array $uploadFields = ['thumbnail'];
 
     public function __construct()
@@ -62,28 +67,18 @@ class VideoController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(VideoRequest $request)
     {
         $id = null;
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'video_url' => ['required', new \App\Rules\WebAddress, 'max:2048'],
-            'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'video_category_id' => ['required', 'integer', 'exists:video_categories,id,deleted_at,NULL'],
-            'is_featured' => ['nullable', 'boolean'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/videos', []);
 
-        $record = new Video();
+        $record = new Video;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -109,21 +104,11 @@ class VideoController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(VideoRequest $request, $id)
     {
         $record = Video::findOrFail($id);
 
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'video_url' => ['required', new \App\Rules\WebAddress, 'max:2048'],
-            'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'video_category_id' => ['required', 'integer', 'exists:video_categories,id,deleted_at,NULL'],
-            'is_featured' => ['nullable', 'boolean'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_featured'] = $request->boolean('is_featured');
         $data['is_active'] = $request->boolean('is_active');

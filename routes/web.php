@@ -3,7 +3,12 @@
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GeographyController;
+use App\Http\Controllers\Admin\SignupController;
+use App\Http\Controllers\Admin\TenantBackupController;
 use App\Http\Controllers\Admin\TenantController;
+use App\Http\Controllers\Admin\TenantDomainController;
+use App\Http\Controllers\Admin\TenantSettingsController;
+use App\Http\Controllers\Admin\TenantSupportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -33,17 +38,35 @@ foreach (config('tenancy.central_domains') as $index => $domain) {
                     ->name('login.attempt');
             });
 
+            // Self-service sign-up (SIGNUP_ENABLED=true) and the on-demand TLS check for Caddy.
+            Route::get('/signup', [SignupController::class, 'create'])->name('signup');
+            Route::post('/signup', [SignupController::class, 'store'])->middleware('throttle:3,10')->name('signup.store');
+            Route::get('/signup/done', [SignupController::class, 'done'])->name('signup.done');
+            Route::get('/signup/check', [SignupController::class, 'check'])->middleware('throttle:30,1')->name('signup.check');
+            Route::get('/tls/ask', [TenantDomainController::class, 'tlsAsk'])->name('tls.ask');
+
             Route::post('/logout', [LoginController::class, 'logout'])
                 ->middleware('auth:platform')
                 ->name('logout');
 
-            Route::prefix('admin')->middleware('auth:platform')->group(function () {
+            Route::prefix('admin')->middleware(['auth:platform', 'platform.audit:console'])->group(function () {
                 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
                 Route::resource('tenants', TenantController::class)
                     ->only(['index', 'create', 'store', 'show', 'destroy']);
                 Route::post('tenants/{tenant}/suspend', [TenantController::class, 'suspend'])->name('tenants.suspend');
                 Route::post('tenants/{tenant}/activate', [TenantController::class, 'activate'])->name('tenants.activate');
+                Route::put('tenants/{tenant}/settings', [TenantSettingsController::class, 'update'])->name('tenants.settings');
+                Route::post('tenants/{tenant}/webhook/test', [TenantSettingsController::class, 'testWebhook'])->name('tenants.webhook.test');
+                Route::post('tenants/{tenant}/webhook/rotate', [TenantSettingsController::class, 'rotateSecret'])->name('tenants.webhook.rotate');
+                Route::post('tenants/{tenant}/domains', [TenantDomainController::class, 'store'])->name('tenants.domains.store');
+                Route::post('tenants/{tenant}/domains/{domain}/verify', [TenantDomainController::class, 'verify'])->where('domain', '[A-Za-z0-9.\-]+')->name('tenants.domains.verify');
+                Route::delete('tenants/{tenant}/domains/{domain}', [TenantDomainController::class, 'destroy'])->where('domain', '[A-Za-z0-9.\-]+')->name('tenants.domains.destroy');
+                Route::post('tenants/{tenant}/reset-password', [TenantSupportController::class, 'resetPassword'])->name('tenants.reset_password');
+                Route::post('tenants/{tenant}/impersonate', [TenantSupportController::class, 'impersonate'])->name('tenants.impersonate');
+                Route::post('tenants/{tenant}/backups', [TenantBackupController::class, 'store'])->name('tenants.backups.store');
+                Route::get('tenants/{tenant}/backups/{backup}', [TenantBackupController::class, 'download'])->where('backup', '\d{8}-\d{6}\.zip')->name('tenants.backups.download');
+                Route::post('tenants/{tenant}/backups/{backup}/restore', [TenantBackupController::class, 'restore'])->where('backup', '\d{8}-\d{6}\.zip')->name('tenants.backups.restore');
 
                 // Shared geography (central DB): countries, districts > counties > sub-counties > parishes > villages.
                 Route::prefix('geography/{type}')

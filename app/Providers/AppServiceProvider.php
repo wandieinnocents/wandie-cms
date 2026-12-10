@@ -2,15 +2,18 @@
 
 namespace App\Providers;
 
+use App\Observers\ContentWebhookObserver;
 use App\Services\Modules\WebsiteModules;
-use App\Services\Website\AboutService;
-use App\Services\Website\CoreValueService;
-use App\Services\Website\GoalService;
-use App\Services\Website\MissionVisionService;
-use App\Services\Website\ProgrammeService;
-use App\Services\Website\WebsiteSettingsService;
+use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Website\About\AboutPageService;
+use App\Services\Website\About\CoreValueService;
+use App\Services\Website\About\GoalService;
+use App\Services\Website\About\MissionVisionService;
+use App\Services\Website\Configuration\WebsiteSettingsService;
+use App\Services\Website\Programs\ProgramService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Dusk\DuskServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
         // Scoped instances are also flushed on every tenancy switch (TenancyServiceProvider).
         $this->app->scoped(WebsiteModules::class);
         // Online payment providers (config/payment_gateways.php) and their credentials.
-        $this->app->scoped(\App\Services\Payments\PaymentGatewayManager::class);
+        $this->app->scoped(PaymentGatewayManager::class);
 
         // Website content services: one instance per request, so data they load
         // (settings, the programme list) is read from the database only once.
@@ -35,15 +38,15 @@ class AppServiceProvider extends ServiceProvider
             MissionVisionService::class,
             // GoalService::class,
             // CoreValueService::class,
-            // AboutService::class,
-            ProgrammeService::class,
+            // AboutPageService::class,
+            ProgramService::class,
         ] as $service) {
             $this->app->scoped($service);
         }
 
-        //dusk testing only for local
+        // dusk testing only for local
         if ($this->app->environment('local')) {
-            $this->app->register(\Laravel\Dusk\DuskServiceProvider::class);
+            $this->app->register(DuskServiceProvider::class);
         }
     }
 
@@ -55,5 +58,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Paginator::useBootstrap();
+
+        // Content changes notify the tenant's front-end (only when it has a webhook URL).
+        foreach (array_keys(ContentWebhookObserver::models()) as $model) {
+            $model::observe(ContentWebhookObserver::class);
+        }
     }
 }

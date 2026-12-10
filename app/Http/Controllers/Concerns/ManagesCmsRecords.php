@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Services\Uploads\UploadService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -101,6 +102,11 @@ trait ManagesCmsRecords
             throw $e;
         }
 
+        // The API (ContentService::duplicate) runs this same action and takes the copy itself.
+        if (app()->bound(self::class.'::capture')) {
+            return $copy;
+        }
+
         return redirect()->route($this->routeBase.'.edit', $copy->id)->with('messagesave', $message);
     }
 
@@ -119,29 +125,11 @@ trait ManagesCmsRecords
     }
 
     /**
-     * Moves any uploaded files into public/uploads and replaces their entries in
-     * $data with URLs. A replaced file is removed. Fields with no new file keep
-     * their current value.
+     * Moves any uploaded files into the tenant's upload folder and replaces their
+     * entries in $data with URLs (App\Services\Uploads\UploadService).
      */
     protected function handleUploads(Request $request, array $data, array $fields, string $folder, array $current = []): array
     {
-        foreach ($fields as $field) {
-            unset($data[$field]);
-
-            if (! $request->hasFile($field)) {
-                continue;
-            }
-
-            $file = $request->file($field);
-            $name = Str::random(32).'.'.$file->extension();
-            $file->move(public_path(public_upload_path($folder)), $name);
-            $data[$field] = public_upload_url($folder, $name);
-
-            if (! empty($current[$field])) {
-                delete_public_upload($current[$field]);
-            }
-        }
-
-        return $data;
+        return app(UploadService::class)->apply($request, $data, $fields, $folder, $current);
     }
 }

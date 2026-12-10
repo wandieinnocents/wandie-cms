@@ -4,20 +4,24 @@ namespace App\Http\Controllers\BackEnd\BlogSubCategories;
 
 use App\Http\Controllers\Concerns\ManagesCmsRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\BlogSubCategoryRequest;
 use App\Models\BlogCategory;
 use App\Models\BlogSubCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class BlogSubCategoryController extends Controller
 {
     use ManagesCmsRecords;
 
     protected string $modelClass = BlogSubCategory::class;
+
     protected string $viewPath = 'backend.pages_backend.blog_sub_categories';
+
     protected string $routeBase = 'cms.blog_sub_categories';
+
     protected string $label = 'Blog Sub Category';
+
     protected array $uploadFields = ['image'];
 
     public function __construct()
@@ -62,27 +66,17 @@ class BlogSubCategoryController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(BlogSubCategoryRequest $request)
     {
         $id = null;
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:blog_sub_categories,slug'],
-            'blog_category_id' => ['required', 'integer', 'exists:blog_categories,id,deleted_at,NULL'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data = $this->handleUploads($request, $data, $this->uploadFields, 'website/blog_sub_categories', []);
 
-        $record = new BlogSubCategory();
+        $record = new BlogSubCategory;
         $record->fill($data);
         $record->created_by = Auth::id();
         $record->updated_by = Auth::id();
@@ -108,21 +102,11 @@ class BlogSubCategoryController extends Controller
         ]);
     }
 
-    public function update(Request $request, $id)
+    public function update(BlogSubCategoryRequest $request, $id)
     {
         $record = BlogSubCategory::findOrFail($id);
-        $request->merge(['slug' => Str::slug((string) ($request->input('slug') ?: $request->input('name')))]);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:blog_sub_categories,slug,'.$id],
-            'blog_category_id' => ['required', 'integer', 'exists:blog_categories,id,deleted_at,NULL'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-            'icon' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
 
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = $data['sort_order'] ?? 0;

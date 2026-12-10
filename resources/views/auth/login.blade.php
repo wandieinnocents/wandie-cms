@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
         // The organisation name from Website Settings only (not the .env app name).
-        $siteName = trim((string) app(\App\Services\Website\WebsiteSettingsService::class)->get('general', 'site_name', ''));
+        $siteName = trim((string) app(\App\Services\Website\Configuration\WebsiteSettingsService::class)->get('general', 'site_name', ''));
     @endphp
     <title>Sign in{{ $siteName !== '' ? ' — '.$siteName : '' }}</title>
     @include('partials.favicon')

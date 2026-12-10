@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Listeners\Tenancy\ScopeTenantCaches;
+use App\Services\Api\ApiResponse;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -81,11 +84,11 @@ class TenancyServiceProvider extends ServiceProvider
             // Per-tenant permission cache key + drop scoped service caches on every
             // tenant switch (requests, queue workers, tenants:run loops).
             Events\TenancyBootstrapped::class => [
-                \App\Listeners\Tenancy\ScopeTenantCaches::class,
+                ScopeTenantCaches::class,
             ],
             Events\RevertingToCentralContext::class => [],
             Events\RevertedToCentralContext::class => [
-                \App\Listeners\Tenancy\ScopeTenantCaches::class,
+                ScopeTenantCaches::class,
             ],
 
             // Resource syncing
@@ -110,7 +113,7 @@ class TenancyServiceProvider extends ServiceProvider
 
         // Unknown hosts are a 404 (not a 500 "Tenant could not be identified").
         $notFound = function ($exception, $request) {
-            abort($request->is('api/*') ? \App\Services\Api\ApiResponse::error('Site not found.', 404) : 404);
+            abort($request->is('api/*') ? ApiResponse::error('Site not found.', 404) : 404);
         };
         Middleware\InitializeTenancyByDomain::$onFail = $notFound;
         Middleware\InitializeTenancyBySubdomain::$onFail = $notFound;
@@ -153,7 +156,7 @@ class TenancyServiceProvider extends ServiceProvider
         ];
 
         foreach (array_reverse($tenancyMiddleware) as $middleware) {
-            $this->app[\Illuminate\Contracts\Http\Kernel::class]->prependToMiddlewarePriority($middleware);
+            $this->app[Kernel::class]->prependToMiddlewarePriority($middleware);
         }
     }
 }

@@ -4,9 +4,10 @@ namespace App\Http\Controllers\BackEnd\Projects;
 
 use App\Http\Controllers\Controller;
 use App\Models\Status;
+use App\Services\Admin\Projects\StatusRecordService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
+/** Saving and deleting go through StatusRecordService (shared with the API). */
 class StatusController extends Controller
 {
     public function __construct()
@@ -17,6 +18,7 @@ class StatusController extends Controller
     public function index()
     {
         $statuses = Status::orderBy('type')->orderBy('sort_order')->get();
+
         return view('backend.pages_backend.statuses.index', compact('statuses'));
     }
 
@@ -25,37 +27,9 @@ class StatusController extends Controller
         return view('backend.pages_backend.statuses.create');
     }
 
-    public function store(Request $request)
+    public function store(Request $request, StatusRecordService $service)
     {
-        $request->validate([
-            'type' => 'required|in:project,task',
-            'name' => 'required|string',
-            'color' => 'nullable|string',
-            'sort_order' => 'nullable|integer',
-            'is_default' => 'nullable|boolean',
-            'is_terminal' => 'nullable|boolean',
-        ]);
-
-        $slug = Str::slug($request->name);
-
-        if (Status::where('type', $request->type)->where('slug', $slug)->exists()) {
-            return back()->withErrors(['name' => 'A status with this name already exists for this type.'])->withInput();
-        }
-
-        if ($request->boolean('is_default')) {
-            Status::where('type', $request->type)->update(['is_default' => false]);
-        }
-
-        $status = new Status();
-        $status->type = $request->type;
-        $status->name = $request->name;
-        $status->slug = $slug;
-        $status->color = $request->color;
-        $status->sort_order = $request->sort_order ?? 0;
-        $status->is_default = $request->boolean('is_default');
-        $status->is_terminal = $request->boolean('is_terminal');
-        $status->created_by = auth()->id();
-        $status->save();
+        $service->store($request, $request->user());
 
         return redirect()->route('statuses.index')->with('messagesave', 'Status created successfully');
     }
@@ -63,49 +37,25 @@ class StatusController extends Controller
     public function edit($id)
     {
         $status = Status::findOrFail($id);
+
         return view('backend.pages_backend.statuses.edit', compact('status'));
     }
 
-    public function update(Request $request, $id)
+    public function update(Request $request, $id, StatusRecordService $service)
     {
-        $status = Status::findOrFail($id);
-
-        $request->validate([
-            'name' => 'required|string',
-            'color' => 'nullable|string',
-            'sort_order' => 'nullable|integer',
-            'is_default' => 'nullable|boolean',
-            'is_terminal' => 'nullable|boolean',
-        ]);
-
-        if ($request->boolean('is_default')) {
-            Status::where('type', $status->type)->where('id', '!=', $status->id)->update(['is_default' => false]);
-        }
-
-        $status->name = $request->name;
-        $status->color = $request->color;
-        $status->sort_order = $request->sort_order ?? 0;
-        $status->is_default = $request->boolean('is_default');
-        $status->is_terminal = $request->boolean('is_terminal');
-        $status->updated_by = auth()->id();
-        $status->save();
+        $service->change(Status::findOrFail($id), $request, $request->user());
 
         return redirect()->route('statuses.index')->with('messageupdate', 'Status updated successfully');
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id, StatusRecordService $service)
     {
         $status = Status::findOrFail($id);
-
-        $inUse = $status->type === 'project'
-            ? \App\Models\Project::where('status_id', $status->id)->exists()
-            : \App\Models\ProjectTask::where('status_id', $status->id)->exists();
-
-        if ($inUse) {
+        if ($service->inUse($status)) {
             return back()->with('messagedelete_error', 'This status is in use and cannot be deleted.');
         }
 
-        $status->delete();
+        $service->remove($status, $request->user());
 
         return redirect()->route('statuses.index')->with('messagedelete', 'Status deleted successfully');
     }

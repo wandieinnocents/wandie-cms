@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\BackEnd\Products;
 
+use App\Http\Controllers\Concerns\RequiresPermissions;
 use App\Http\Controllers\Controller;
 use App\Models\ProductCategory;
 use App\Models\ProductSubCategory;
@@ -11,8 +12,20 @@ use Illuminate\Http\Request;
 /** Product sub categories (Parent Category > Category > Sub Category). */
 class ProductSubCategoryController extends Controller
 {
+    use RequiresPermissions;
+
     public function __construct(private ProductSubCategoryService $service)
     {
+        $this->requirePermissions([
+            'product-sub-category-list' => ['index'],
+            'product-sub-category-create' => ['create', 'store', 'storeAjax'],
+            'product-sub-category-show' => ['show'],
+            'product-sub-category-edit' => ['edit', 'update'],
+            'product-sub-category-delete' => ['destroy', 'force_delete_pscategory'],
+            'view-inactive-product-sub-categories' => ['inactive_product_sub_categories'],
+            'restore-inactive-product-sub-categories' => ['restore_inactive_pscategory'],
+        ]);
+
     }
 
     private function allow(string $permission): void

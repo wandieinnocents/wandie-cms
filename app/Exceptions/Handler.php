@@ -2,8 +2,15 @@
 
 namespace App\Exceptions;
 
+use App\Services\Api\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Psr\Log\LogLevel;
+use Spatie\Permission\Exceptions\UnauthorizedException;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -11,7 +18,7 @@ class Handler extends ExceptionHandler
     /**
      * A list of exception types with their corresponding custom log levels.
      *
-     * @var array<class-string<\Throwable>, \Psr\Log\LogLevel::*>
+     * @var array<class-string<Throwable>, LogLevel::*>
      */
     protected $levels = [
         //
@@ -20,7 +27,7 @@ class Handler extends ExceptionHandler
     /**
      * A list of the exception types that are not reported.
      *
-     * @var array<int, class-string<\Throwable>>
+     * @var array<int, class-string<Throwable>>
      */
     protected $dontReport = [
         //
@@ -47,14 +54,32 @@ class Handler extends ExceptionHandler
         $this->reportable(function (Throwable $e) {
             //
         });
+
+        // API errors use the same envelope as successful responses (App\Services\Api\ApiResponse).
+        $this->renderable(function (Throwable $e, $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return match (true) {
+                $e instanceof ValidationException => ApiResponse::error($e->getMessage(), 422, $e->errors()),
+                $e instanceof AuthenticationException => ApiResponse::error('Unauthenticated.', 401),
+                $e instanceof UnauthorizedException => ApiResponse::error('You do not have permission to do this.', 403),
+                $e instanceof HttpExceptionInterface => ApiResponse::error(
+                    $e->getMessage() ?: (Response::$statusTexts[$e->getStatusCode()] ?? 'Error'),
+                    $e->getStatusCode()
+                ),
+                config('app.debug') => null, // show the full error while developing
+                default => ApiResponse::error('Server error.', 500),
+            };
+        });
     }
 
     /**
      * Convert an authentication exception into a response.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Illuminate\Auth\AuthenticationException  $exception
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @param  Request  $request
+     * @return Response
      */
     protected function unauthenticated($request, AuthenticationException $exception)
     {

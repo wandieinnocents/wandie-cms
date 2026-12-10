@@ -6,7 +6,7 @@
 
 @php
     // Photos come from the admin's Photo Gallery; app.js draws them from window.BM_GALLERY (set in the layout).
-    $hasPhotos = ! empty(app(\App\Services\Website\FrontendContent::class)->gallery()['items']);
+    $hasPhotos = ! empty(app(\App\Services\Website\Site\FrontendContent::class)->gallery()['items']);
 @endphp
 
 @section('content')

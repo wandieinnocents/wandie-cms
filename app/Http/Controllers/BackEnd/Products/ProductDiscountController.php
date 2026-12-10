@@ -5,6 +5,7 @@ namespace App\Http\Controllers\BackEnd\Products;
 use App\Http\Controllers\Controller;
 use App\Models\DiscountCategory;
 use App\Models\Product;
+use App\Services\Products\ProductDiscountService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -12,10 +13,11 @@ use Illuminate\Validation\Rule;
 /**
  * Products > Discounts: every product with a discount in one list, where a discount
  * can be added to any product, changed or removed without opening the product form.
+ * Validation and saving live in ProductDiscountService (shared with the API).
  */
 class ProductDiscountController extends Controller
 {
-    public function __construct()
+    public function __construct(private ProductDiscountService $discounts)
     {
         $this->middleware('permission:product-list', ['only' => ['index']]);
         $this->middleware('permission:product-edit', ['only' => ['store', 'update', 'destroy']]);
@@ -76,39 +78,13 @@ class ProductDiscountController extends Controller
 
     public function destroy(Product $product)
     {
-        $product->forceFill(['discount_category_id' => null, 'discount_type' => null, 'discount_value' => null, 'discount_starts_at' => null, 'discount_ends_at' => null]);
-        $product->updated_by = Auth::id();
-        $product->save();
+        $this->discounts->clear($product, Auth::id());
 
         return back()->with('messagedelete', 'Discount removed from '.$product->product_name.'.');
     }
 
     private function save(Product $product, Request $request): void
     {
-        $price = (int) $product->product_selling_price;
-
-        $data = $request->validate([
-            'discount_category_id' => ['required', 'integer', Rule::exists('discount_categories', 'id')->whereNull('deleted_at')],
-            'discount_type' => ['required', Rule::in(array_keys(Product::DISCOUNT_TYPES))],
-            'discount_value' => array_values(array_filter(['required', 'integer', 'min:1',
-                $request->input('discount_type') === 'percent' ? 'max:100' : null,
-                $request->input('discount_type') === 'fixed' && $price > 0 ? 'max:'.($price - 1) : null])),
-            'discount_starts_at' => ['nullable', 'date'],
-            'discount_ends_at' => ['nullable', 'date', 'after_or_equal:discount_starts_at'],
-        ], [
-            'discount_value.max' => $request->input('discount_type') === 'fixed'
-                ? 'A fixed discount must be less than the selling price (UGX '.number_format($price).').'
-                : 'A percentage discount can be at most 100.',
-        ]);
-
-        $product->forceFill([
-            'discount_category_id' => (int) $data['discount_category_id'],
-            'discount_type' => $data['discount_type'],
-            'discount_value' => (int) $data['discount_value'],
-            'discount_starts_at' => $data['discount_starts_at'] ?? null,
-            'discount_ends_at' => $data['discount_ends_at'] ?? null,
-        ]);
-        $product->updated_by = Auth::id();
-        $product->save();
+        $this->discounts->save($product, $request->all(), Auth::id());
     }
 }

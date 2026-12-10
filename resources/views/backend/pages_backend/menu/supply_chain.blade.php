@@ -243,7 +243,7 @@
         @if (is_module_active(10) && (
             Auth::user()->can('purchase-create') || Auth::user()->can('purchase-list') ||
             Auth::user()->can('purchase-edit') || Auth::user()->can('purchase-delete') ||
-            Auth::user()->can('purchase-view') || Auth::user()->hasRole('Super Admin')
+            Auth::user()->can('purchase-view')
         ))
             <div class="col-12 mb-3">
                 <div class="card">
@@ -303,7 +303,7 @@
             Auth::user()->can('stock-reconciliation-create') || Auth::user()->can('stock-reconciliation-list') ||
             Auth::user()->can('view-product-stock-reconciliations') || Auth::user()->can('view-stock-sheets') ||
             Auth::user()->can('view-stock-movements') || Auth::user()->can('view-stock-valuation') ||
-            Auth::user()->can('view-stock-by-branch') || Auth::user()->hasRole('Super Admin')
+            Auth::user()->can('view-stock-by-branch')
         ))
             <div class="col-12 mb-3">
                 <div class="card">
