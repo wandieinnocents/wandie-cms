@@ -106,6 +106,8 @@ class UserRecordService extends AdminRecordService
             abort_if(User::role(self::SUPER_ADMIN)->count() <= 1, 409, 'This is the last Super Admin; add another one first.');
         }
 
+        // Their API tokens go too, so restoring the account never revives an old token.
+        $record->tokens()->delete();
         $record->delete();
     }
 

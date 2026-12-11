@@ -26,6 +26,7 @@
                         <span class="badge bg-danger">Expired</span>
                     @else
                         {{ $token['expires_at']?->format('j M Y') ?? 'Never' }}
+                        @if ($token['expiring_soon'])<span class="badge bg-warning text-dark ms-1">Expiring soon</span>@endif
                     @endif
                 </td>
                 <td class="text-end">

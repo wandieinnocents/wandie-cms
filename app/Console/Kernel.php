@@ -17,6 +17,7 @@ class Kernel extends ConsoleKernel
         // Platform maintenance (needs the scheduler cron: * * * * * php artisan schedule:run).
         $schedule->command('tenants:backup --all')->dailyAt('02:00')->withoutOverlapping()->onOneServer();
         $schedule->command('tenants:usage')->hourly()->withoutOverlapping();
+        $schedule->command('tenants:api-tokens')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
     }
 
     /**

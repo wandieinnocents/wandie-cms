@@ -1,7 +1,6 @@
 @extends('platform.layout')
 
 @section('title', 'Dashboard')
-@section('subtitle', 'Every client site at a glance')
 
 @section('content')
     @php
@@ -12,9 +11,7 @@
 
     <div class="pf-page-head">
         <div>
-            <div class="pf-eyebrow">Platform overview</div>
             <h1>{{ $greeting }}{{ $name ? ', '.\Illuminate\Support\Str::before($name, ' ') : '' }}</h1>
-            <p>Here is how your client sites are doing today, {{ now()->format('l j F Y') }}.</p>
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('platform.signups.index') }}" class="btn btn-outline-secondary"><i data-feather="user-check"></i> Review requests</a>
@@ -41,39 +38,24 @@
         @endforeach
     </div>
 
-    <h2 class="pf-section-title">Usage across all sites</h2>
-    <div class="row g-3">
-        @foreach ($usageCards as $tile)
-            <div class="col-sm-6 col-lg-4 col-xxl">
-                <div class="usage-tile tone {{ $tile['tone'] ?? '' }}">
-                    <div class="usage-icon" aria-hidden="true"><i data-feather="{{ $tile['icon'] }}"></i></div>
-                    <div>
-                        <div class="usage-value">{{ $tile['value'] }}</div>
-                        <div class="usage-label">{{ $tile['label'] }}</div>
+    {{-- Usage and administration: same shape as the cards above, four to a row --}}
+    <div class="row g-3 mt-1">
+        @foreach (array_merge($usageCards, $adminCards) as $tile)
+            <div class="col-sm-6 col-xl-3">
+                <div class="metric-card {{ $tile['tone'] }}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="stat-label">{{ $tile['label'] }}</p>
+                            <p class="stat-number">{{ $tile['value'] }}</p>
+                        </div>
+                        <div class="metric-icon" aria-hidden="true"><i data-feather="{{ $tile['icon'] }}"></i></div>
                     </div>
                 </div>
             </div>
         @endforeach
     </div>
 
-    <h2 class="pf-section-title">Administration</h2>
-    <div class="row g-3">
-        @foreach ($adminCards as $tile)
-            <div class="col-sm-6 col-lg-4 col-xxl">
-                <div class="usage-tile tone {{ $tile['tone'] ?? '' }}">
-                    <div class="usage-icon" aria-hidden="true"><i data-feather="{{ $tile['icon'] }}"></i></div>
-                    <div>
-                        <div class="usage-value">{{ $tile['value'] }}</div>
-                        <div class="usage-label">{{ $tile['label'] }}</div>
-                        <div class="usage-note">{{ $tile['note'] }}</div>
-                    </div>
-                </div>
-            </div>
-        @endforeach
-    </div>
-
-    <h2 class="pf-section-title">Insights</h2>
-    <div class="row g-3 mb-3">
+    <div class="row g-3 mt-1 mb-3">
         <div class="col-12">@include('platform.partials.chart', ['key' => 'growth', 'chart' => $charts['growth']])</div>
     </div>
     <div class="row g-3 mb-3">
@@ -154,8 +136,7 @@
         </div>
     </div>
 
-    <h2 class="pf-section-title">Latest</h2>
-    <div class="row g-3">
+    <div class="row g-3 mt-1">
         <div class="col-12 col-xl-6">
             <div class="card viz-card">
                 <div class="card-body">

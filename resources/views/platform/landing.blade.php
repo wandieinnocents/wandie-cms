@@ -31,8 +31,8 @@
         .btn-outline { border-color: var(--line); color: var(--ink); background: #fff; }
         .btn-outline:hover { border-color: var(--navy); }
         .eyebrow { display: inline-flex; align-items: center; gap: .5rem; font-size: .75rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--teal-dark); }
-        .section { padding: clamp(4rem, 8vw, 6.5rem) 0; }
-        .section-head { max-width: 640px; margin: 0 auto 3rem; text-align: center; }
+        .section { padding: clamp(2.5rem, 4.5vw, 3.75rem) 0; }
+        .section-head { max-width: 640px; margin: 0 auto 1.9rem; text-align: center; }
         .section-head h2 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); line-height: 1.12; letter-spacing: -.03em; margin: .6rem 0 .8rem; font-weight: 800; }
         .section-head p { color: var(--muted); font-size: 1.05rem; margin: 0; }
 
@@ -106,8 +106,8 @@
         @media (max-width: 900px) { .mock-body { grid-template-columns: 1fr; } .mock-side { display: none; } .mock-cards { grid-template-columns: repeat(2, 1fr); } .mock-grid { grid-template-columns: 1fr; } .float { display: none; } }
 
         /* Stats strip */
-        .stats { background: #fff; border-bottom: 1px solid var(--line); }
-        .stats .wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; padding: 2.4rem 0; }
+        .stats { background: linear-gradient(90deg, #f0fbf7, #eef5fc); border-bottom: 1px solid var(--line); }
+        .stats .wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; padding: 1.5rem 0; }
         .stat { text-align: center; }
         .stat strong { display: block; font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 800; letter-spacing: -.03em; color: var(--navy); }
         .stat span { color: var(--muted); font-size: .9rem; }
@@ -117,68 +117,69 @@
         .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
         @media (max-width: 960px) { .features { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 620px) { .features { grid-template-columns: 1fr; } }
-        .feature { border: 1px solid var(--line); border-radius: var(--radius); padding: 1.7rem; background: #fff; transition: transform .18s, box-shadow .18s, border-color .18s; }
-        .feature:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(14, 46, 80, .09); border-color: #cfdbe7; }
+        .feature { position: relative; overflow: hidden; border: 1px solid color-mix(in srgb, var(--accent, #94a3b8) 22%, transparent); border-radius: var(--radius); padding: 1.5rem; background: linear-gradient(160deg, var(--tint, #f1f5f9) 0%, #fff 75%); transition: transform .18s, box-shadow .18s; }
+        .feature::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--accent, var(--teal)); }
+        .feature:hover { transform: translateY(-4px); box-shadow: 0 20px 40px color-mix(in srgb, var(--accent, #0e2e50) 18%, transparent); }
         .feature .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 1.1rem; color: #fff; }
         .feature .ic svg { width: 22px; height: 22px; }
         .feature h3 { margin: 0 0 .45rem; font-size: 1.12rem; letter-spacing: -.01em; }
         .feature p { margin: 0 0 .9rem; color: var(--muted); font-size: .94rem; }
         .feature ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; }
-        .feature li { font-size: .74rem; font-weight: 700; color: #334155; background: #eef3f8; border-radius: 6px; padding: .2rem .55rem; }
+        .feature li { font-size: .74rem; font-weight: 700; color: var(--accent, #334155); background: #fff; border: 1px solid color-mix(in srgb, var(--accent, #94a3b8) 25%, transparent); border-radius: 6px; padding: .2rem .55rem; }
         .g1 { background: linear-gradient(135deg, #0e2e50, #1a4f7a); } .g2 { background: linear-gradient(135deg, #00c194, #00a376); } .g3 { background: linear-gradient(135deg, #3b82c4, #1f5f99); }
         .g4 { background: linear-gradient(135deg, #e8890c, #c26a00); } .g5 { background: linear-gradient(135deg, #667eea, #764ba2); } .g6 { background: linear-gradient(135deg, #d9475b, #b02a3e); }
+
+        /* Tinted cards: every card takes its tone's colour (tone-g1..g6) */
+        .tone-g1 { --accent: #1a4f7a; --tint: #e8f0f8; } .tone-g2 { --accent: #00a376; --tint: #e3f8f1; } .tone-g3 { --accent: #1f5f99; --tint: #e6f0fa; }
+        .tone-g4 { --accent: #c26a00; --tint: #fdf1e1; } .tone-g5 { --accent: #6b5bd6; --tint: #efedfc; } .tone-g6 { --accent: #b02a3e; --tint: #fbe9ec; }
 
         /* Steps */
         .soft { background: var(--paper); }
         .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; counter-reset: step; }
         @media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }
-        .step { position: relative; background: #fff; border-radius: var(--radius); padding: 1.8rem; border: 1px solid var(--line); }
-        .step::before { counter-increment: step; content: "0" counter(step); font-size: .8rem; font-weight: 800; color: var(--teal-dark); letter-spacing: .1em; }
-        .step h3 { margin: .5rem 0 .4rem; font-size: 1.12rem; }
-        .step p { margin: 0; color: var(--muted); font-size: .94rem; }
+        .step { position: relative; border-radius: var(--radius); padding: 1.5rem 1.5rem 1.5rem 1.6rem; color: #fff; background: linear-gradient(140deg, #0e2e50 0%, #16466f 100%); box-shadow: 0 14px 30px rgba(14, 46, 80, .16); }
+        .step:nth-child(2) { background: linear-gradient(140deg, #00a376 0%, #0b8f8a 100%); }
+        .step:nth-child(3) { background: linear-gradient(140deg, #3b82c4 0%, #1f5f99 100%); }
+        .step::before { counter-increment: step; content: "0" counter(step); display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: rgba(255, 255, 255, .16); font-size: .82rem; font-weight: 800; color: #fff; letter-spacing: .04em; }
+        .step strong { color: #fff; }
+        .step h3 { margin: .8rem 0 .35rem; font-size: 1.12rem; color: #fff; }
+        .step p { margin: 0; color: rgba(255, 255, 255, .82); font-size: .94rem; }
 
         /* Full catalogue */
         .catalog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
         @media (max-width: 1000px) { .catalog { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 640px) { .catalog { grid-template-columns: 1fr; } }
-        .cat { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; }
-        .cat-head { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #eef2f6; }
+        .cat { border: 1px solid color-mix(in srgb, var(--accent, #94a3b8) 22%, transparent); border-left: 4px solid var(--accent, var(--teal)); border-radius: var(--radius); padding: 1.3rem 1.4rem; background: linear-gradient(160deg, var(--tint, #f1f5f9) 0%, #fff 80%); transition: transform .18s, box-shadow .18s; }
+        .cat:hover { transform: translateY(-3px); box-shadow: 0 16px 32px color-mix(in srgb, var(--accent, #0e2e50) 15%, transparent); }
+        .cat-head { display: flex; align-items: center; gap: .8rem; margin-bottom: .85rem; padding-bottom: .85rem; border-bottom: 1px dashed color-mix(in srgb, var(--accent, #94a3b8) 30%, transparent); }
         .cat-head .ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: #fff; flex-shrink: 0; }
         .cat-head .ic svg { width: 20px; height: 20px; }
         .cat-head h3 { margin: 0; font-size: 1.05rem; letter-spacing: -.01em; }
         .cat-head small { display: block; color: var(--muted); font-size: .8rem; font-weight: 600; }
         .cat ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
         .cat li { display: flex; gap: .55rem; align-items: flex-start; font-size: .9rem; color: #243448; }
-        .cat li svg { width: 16px; height: 16px; color: var(--teal); flex-shrink: 0; margin-top: 4px; }
+        .cat li svg { width: 16px; height: 16px; color: var(--accent, var(--teal)); flex-shrink: 0; margin-top: 4px; }
 
-        /* FAQ */
-        .faq-wrap { display: grid; grid-template-columns: .8fr 1.2fr; gap: 3rem; align-items: start; }
-        @media (max-width: 900px) { .faq-wrap { grid-template-columns: 1fr; gap: 2rem; } }
-        .faq-intro h2 { font-size: clamp(1.9rem, 3.4vw, 2.5rem); line-height: 1.12; letter-spacing: -.03em; margin: .6rem 0 .8rem; }
-        .faq-intro p { color: var(--muted); margin: 0 0 1.5rem; }
-        .help-card { border-radius: var(--radius); padding: 1.4rem; background: linear-gradient(135deg, #0e2e50, #16466f); color: #fff; display: flex; gap: 1rem; align-items: center; }
-        .help-card .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: #25d366; flex-shrink: 0; }
-        .help-card .ic svg { width: 24px; height: 24px; }
-        .help-card b { display: block; }
-        .help-card span { color: #b9cfe2; font-size: .88rem; }
-        .help-card a { color: #4be3bd; font-weight: 800; text-decoration: none; }
-        .faq { display: grid; gap: .8rem; }
-        .faq details { border: 1px solid var(--line); border-radius: 16px; background: #fff; transition: border-color .2s, box-shadow .2s; overflow: hidden; }
+        /* FAQ (compact; one answer open at a time) */
+        .faq-wrap { max-width: 780px; margin: 0 auto; }
+        .faq-wrap .section-head { margin-bottom: 1.4rem; }
+        .faq { display: grid; gap: .45rem; }
+        .faq details { border: 1px solid var(--line); border-radius: 12px; background: #fff; transition: border-color .2s, box-shadow .2s, background .2s; overflow: hidden; }
         .faq details:hover { border-color: #cfdbe7; }
-        .faq details[open] { border-color: rgba(0, 193, 148, .55); box-shadow: 0 16px 36px rgba(14, 46, 80, .08); }
-        .faq summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 1rem; padding: 1.15rem 1.3rem; font-weight: 700; font-size: 1rem; }
+        .faq details[open] { border-color: rgba(0, 193, 148, .5); background: linear-gradient(160deg, #f0fbf7 0%, #fff 70%); box-shadow: 0 8px 20px rgba(14, 46, 80, .06); }
+        .faq summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: .7rem; padding: .62rem .85rem; font-weight: 700; font-size: .93rem; }
         .faq summary::-webkit-details-marker { display: none; }
-        .faq summary:focus-visible { outline: 3px solid rgba(0, 193, 148, .45); outline-offset: -3px; border-radius: 16px; }
-        .faq .num { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #eef3f8; color: var(--navy); font-size: .8rem; font-weight: 800; flex-shrink: 0; transition: background .2s, color .2s; }
+        .faq summary:focus-visible { outline: 3px solid rgba(0, 193, 148, .45); outline-offset: -3px; border-radius: 12px; }
+        .faq .num { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: #eef3f8; color: var(--navy); font-size: .68rem; font-weight: 800; flex-shrink: 0; transition: background .2s, color .2s; }
         .faq details[open] .num { background: var(--teal); color: #fff; }
         .faq .q { flex: 1; }
-        .faq .chev { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); color: var(--muted); transition: transform .25s, background .2s, color .2s, border-color .2s; flex-shrink: 0; }
-        .faq .chev svg { width: 16px; height: 16px; }
-        .faq details[open] .chev { transform: rotate(180deg); background: var(--navy); border-color: var(--navy); color: #fff; }
-        .faq .a { padding: 0 1.3rem 1.25rem 4.45rem; color: var(--muted); animation: reveal .25s ease-out; }
+        .faq .chev { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); transition: transform .25s, background .2s, color .2s; flex-shrink: 0; }
+        .faq .chev svg { width: 14px; height: 14px; }
+        .faq details[open] .chev { transform: rotate(180deg); background: var(--navy); color: #fff; }
+        .faq .a { padding: 0 .85rem .75rem 2.85rem; color: var(--muted); font-size: .88rem; line-height: 1.55; animation: reveal .2s ease-out; }
         .faq .a p { margin: 0; }
-        @keyframes reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-        @media (max-width: 560px) { .faq .a { padding-left: 1.3rem; } }
+        @keyframes reveal { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+        @media (max-width: 560px) { .faq .a { padding-left: .85rem; } }
 
         /* Call to action joined to the footer */
         .closing { position: relative; overflow: hidden; color: #fff;
@@ -186,27 +187,25 @@
         .closing::before { content: ""; position: absolute; inset: 0; pointer-events: none; mask-image: linear-gradient(to bottom, #000 10%, transparent 70%);
             background-image: linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px); background-size: 56px 56px; }
         .closing > .wrap { position: relative; z-index: 1; }
-        .cta { text-align: center; padding: clamp(4.5rem, 9vw, 7rem) 0 clamp(3.5rem, 7vw, 5rem); max-width: 820px; margin: 0 auto; }
+        .cta { text-align: center; padding: clamp(2.75rem, 5vw, 3.75rem) 0 2.25rem; max-width: 820px; margin: 0 auto; }
         .cta .eyebrow { color: #4be3bd; }
         .cta h2 { font-size: clamp(2.2rem, 5vw, 3.6rem); letter-spacing: -.04em; line-height: 1.05; margin: .8rem 0 1.1rem; font-weight: 800; }
         .cta h2 .grad { background: linear-gradient(90deg, #4be3bd, #7cc4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-        .cta p { color: #b9cfe2; margin: 0 auto 2.2rem; max-width: 600px; font-size: 1.1rem; }
+        .cta p { color: #b9cfe2; margin: 0 auto 1.6rem; max-width: 600px; font-size: 1.1rem; }
         .cta .hero-ctas .btn { padding: 1.05rem 1.7rem; font-size: 1rem; }
         .btn-whatsapp { background: #25d366; color: #fff; box-shadow: 0 12px 26px rgba(37, 211, 102, .3); }
         .btn-whatsapp:hover { background: #1ebe5b; transform: translateY(-1px); }
-        .cta-points { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.6rem; margin-top: 1.8rem; font-size: .88rem; color: #9fbad1; }
+        .cta-points { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.6rem; margin-top: 1.25rem; font-size: .88rem; color: #9fbad1; }
         .cta-points span { display: inline-flex; gap: .4rem; align-items: center; }
         .cta-points svg { width: 16px; height: 16px; color: var(--teal); }
-        .footer { border-top: 1px solid rgba(255, 255, 255, .1); padding: 3.5rem 0 0; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.2fr; gap: 2.5rem; }
-        @media (max-width: 900px) { .footer { grid-template-columns: 1fr 1fr; } }
-        @media (max-width: 560px) { .footer { grid-template-columns: 1fr; } }
-        .footer p { color: #9fbad1; font-size: .92rem; margin: 1rem 0 0; max-width: 320px; }
-        .footer h4 { margin: 0 0 1rem; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: #fff; }
-        .footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .65rem; }
-        .footer ul a { color: #b9cfe2; text-decoration: none; font-size: .92rem; display: inline-flex; gap: .5rem; align-items: center; }
-        .footer ul a:hover { color: #fff; }
-        .footer ul svg { width: 16px; height: 16px; color: var(--teal); }
-        .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 2rem 0 2.2rem; margin-top: 3rem; border-top: 1px solid rgba(255, 255, 255, .1); color: #7f9bb4; font-size: .85rem; }
+        .footer { border-top: 1px solid rgba(255, 255, 255, .1); padding: 1.4rem 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+        .footer .logo { font-size: 1rem; }
+        .footer .logo-mark { width: 32px; height: 32px; border-radius: 9px; }
+        .footer-links { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+        .footer-links a { color: #b9cfe2; text-decoration: none; font-size: .88rem; display: inline-flex; gap: .4rem; align-items: center; }
+        .footer-links a:hover { color: #fff; }
+        .footer-links svg { width: 15px; height: 15px; color: var(--teal); }
+        .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding: .9rem 0 1.1rem; border-top: 1px solid rgba(255, 255, 255, .08); color: #7f9bb4; font-size: .8rem; }
         .footer-bottom a { color: #b9cfe2; text-decoration: none; }
     </style>
 </head>
@@ -266,7 +265,6 @@
 
     <div class="wrap">
         <div class="hero-copy">
-            <span class="badge"><b>NEW</b> Approval-first sign-ups, analytics and a headless API</span>
             <h1>One platform for every organisation's <span class="grad">website and back office</span></h1>
             <p class="lead">Wandie CMS gives each organisation its own website, admin dashboard, online shop, inventory, projects and API, on its own domain, from one secure, multi-tenant platform.</p>
             <div class="hero-ctas">
@@ -338,7 +336,7 @@
         </div>
         <div class="features">
             @foreach ($features as [$tone, $title, $text, $tags, $icon])
-                <article class="feature">
+                <article class="feature tone-{{ $tone }}">
                     <div class="ic {{ $tone }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icon !!}</svg></div>
                     <h3>{{ $title }}</h3>
                     <p>{{ $text }}</p>
@@ -373,7 +371,7 @@
         </div>
         <div class="catalog">
             @foreach ($catalog as [$tone, $title, $sub, $icon, $items])
-                <article class="cat">
+                <article class="cat tone-{{ $tone }}">
                     <div class="cat-head">
                         <span class="ic {{ $tone }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icon !!}</svg></span>
                         <div><h3>{{ $title }}</h3><small>{{ $sub }}</small></div>
@@ -391,14 +389,10 @@
 
 <section class="section" id="faq">
     <div class="wrap faq-wrap">
-        <div class="faq-intro">
+        <div class="section-head">
             <span class="eyebrow">Questions</span>
             <h2>Frequently asked questions</h2>
-            <p>Everything you need to know before you request your site. Can't find an answer? Message us and we'll reply quickly.</p>
-            <a class="help-card" href="{{ $whatsapp }}" target="_blank" rel="noopener" style="text-decoration:none">
-                <span class="ic">{!! $waIcon !!}</span>
-                <div><b>Chat with us on WhatsApp</b><span>{{ $phone }}</span></div>
-            </a>
+            <p>Can't find an answer? Message us and we'll reply quickly.</p>
         </div>
         <div class="faq">
             @php
@@ -412,7 +406,7 @@
                 ];
             @endphp
             @foreach ($faqs as $i => [$question, $answer])
-                <details @if ($i === 0) open @endif>
+                <details name="faq" @if ($i === 0) open @endif>
                     <summary>
                         <span class="num">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
                         <span class="q">{{ $question }}</span>
@@ -443,40 +437,22 @@
         </div>
 
         <footer class="footer">
-            <div>
-                <a href="{{ route('platform.home') }}" class="logo">
-                    <span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l4.5 11L12 8l4.5 10L21 7"/></svg></span>
-                    Wandie CMS
-                </a>
-                <p>Websites and back-office tools for organisations, each on its own domain, from one secure platform.</p>
-            </div>
-            <div>
-                <h4>Product</h4>
-                <ul>
-                    <li><a href="#features">Features</a></li>
-                    <li><a href="#everything">All features</a></li>
-                    <li><a href="#how">How it works</a></li>
-                    <li><a href="#faq">FAQ</a></li>
-                </ul>
-            </div>
-            <div>
-                <h4>Account</h4>
-                <ul>
-                    <li><a href="{{ $ctaUrl }}" {!! $ctaAttrs !!}>{{ $ctaLabel }}</a></li>
-                    <li><a href="{{ route('platform.login') }}">Platform sign in</a></li>
-                </ul>
-            </div>
-            <div>
-                <h4>Contact</h4>
-                <ul>
-                    <li><a href="{{ $whatsapp }}" target="_blank" rel="noopener">{!! $waIcon !!} WhatsApp {{ $phone }}</a></li>
-                    <li><a href="{{ $whatsapp }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg> Call us</a></li>
-                </ul>
-            </div>
+            <a href="{{ route('platform.home') }}" class="logo">
+                <span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l4.5 11L12 8l4.5 10L21 7"/></svg></span>
+                Wandie CMS
+            </a>
+            <nav class="footer-links" aria-label="Footer">
+                <a href="#features">Features</a>
+                <a href="#everything">All features</a>
+                <a href="#how">How it works</a>
+                <a href="#faq">FAQ</a>
+                <a href="{{ route('platform.login') }}">Sign in</a>
+                <a href="{{ $whatsapp }}" target="_blank" rel="noopener">{!! $waIcon !!} {{ $phone }}</a>
+            </nav>
         </footer>
         <div class="footer-bottom">
             <span>© {{ date('Y') }} Wandie Global Inc. All rights reserved.</span>
-            <span>Made for organisations in Uganda and beyond</span>
+            <span>Websites and back-office tools for organisations</span>
         </div>
     </div>
 </section>

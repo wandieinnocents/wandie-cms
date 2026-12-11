@@ -57,11 +57,21 @@ class RouteServiceProvider extends ServiceProvider
      */
     protected function configureRateLimiting()
     {
+        // "throttle:api" runs before the tenant is identified and before the token is
+        // checked, so buckets use the host name and the bearer token itself.
         RateLimiter::for('api', function (Request $request) {
-            // User ids repeat across tenant databases, so the bucket includes the tenant.
-            $tenant = tenancy()->initialized ? tenant('id') : 'central';
+            $site = $request->getHost();
 
-            return Limit::perMinute(60)->by($tenant.'|'.($request->user()?->id ?: $request->ip()));
+            if ($token = $request->bearerToken()) {
+                return [
+                    // A server-side front-end calls on behalf of all its visitors: a roomier bucket per token,
+                    Limit::perMinute((int) config('api.rate_limits.token', 300))->by('token|'.$site.'|'.hash('sha256', $token)),
+                    // capped per address so made-up tokens cannot be used to dodge the limit.
+                    Limit::perMinute((int) config('api.rate_limits.token_ip', 600))->by('token-ip|'.$request->ip()),
+                ];
+            }
+
+            return Limit::perMinute((int) config('api.rate_limits.anonymous', 60))->by('ip|'.$site.'|'.$request->ip());
         });
     }
 

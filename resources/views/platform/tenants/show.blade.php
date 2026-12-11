@@ -79,17 +79,78 @@
                     <div class="flex-grow-1">
                         <div class="usage-value">{{ $value }}</div>
                         <div class="usage-label">{{ $label }}</div>
-                        @if ($pct !== null)
-                            <div class="pf-meter" title="{{ $pct }}% of the plan"><span class="{{ $pct >= 80 ? 'high' : '' }}" style="width: {{ $pct }}%"></span></div>
-                        @endif
                     </div>
                 </div>
             </div>
         @endforeach
     </div>
 
-    <div class="row g-4">
-        <div class="col-xl-7">
+    <nav class="pf-tabs" role="tablist" aria-label="Site sections">
+        <button type="button" class="pf-tab active" id="tab-overview" data-bs-toggle="tab" data-bs-target="#overview" role="tab" aria-controls="overview" aria-selected="true"><i data-feather="grid"></i> Overview</button>
+        <button type="button" class="pf-tab" id="tab-settings" data-bs-toggle="tab" data-bs-target="#settings" role="tab" aria-controls="settings" aria-selected="false"><i data-feather="sliders"></i> Settings</button>
+        <button type="button" class="pf-tab" id="tab-domains" data-bs-toggle="tab" data-bs-target="#domains" role="tab" aria-controls="domains" aria-selected="false"><i data-feather="link"></i> Domains<span class="pf-tab-count">{{ $tenant->domains->count() + count($pending) }}</span></button>
+        <button type="button" class="pf-tab" id="tab-api-access" data-bs-toggle="tab" data-bs-target="#api-access" role="tab" aria-controls="api-access" aria-selected="false"><i data-feather="code"></i> API access<span class="pf-tab-count">{{ $apiTokens->count() }}</span></button>
+        <button type="button" class="pf-tab" id="tab-backups" data-bs-toggle="tab" data-bs-target="#backups" role="tab" aria-controls="backups" aria-selected="false"><i data-feather="database"></i> Backups<span class="pf-tab-count">{{ count($backups) }}</span></button>
+        <button type="button" class="pf-tab" id="tab-support" data-bs-toggle="tab" data-bs-target="#support" role="tab" aria-controls="support" aria-selected="false"><i data-feather="life-buoy"></i> Support</button>
+        <button type="button" class="pf-tab" id="tab-activity" data-bs-toggle="tab" data-bs-target="#activity" role="tab" aria-controls="activity" aria-selected="false"><i data-feather="activity"></i> Activity</button>
+    </nav>
+
+    <div class="tab-content pf-tab-content">
+        <div class="tab-pane fade show active" id="overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+            <div class="row g-4">
+                <div class="col-xl-6">
+            {{-- Details --}}
+            <div class="card pf-card mb-4">
+                <div class="card-header"><span><i data-feather="info" class="me-1"></i> Details</span></div>
+                <div class="card-body">
+                    <dl class="pf-facts">
+                        <dt>Site id</dt><dd><code>{{ $tenant->id }}</code></dd>
+                        <dt>Database</dt><dd><code>{{ $tenant->database()->getName() }}</code></dd>
+                        <dt>Created</dt><dd>{{ $tenant->created_at?->format('j M Y, H:i') }}</dd>
+                        <dt>Contact</dt><dd>{{ $tenant->contact_email ?: '—' }}</dd>
+                        <dt>Front-end</dt><dd>{{ $tenant->frontend_url ?: '—' }}</dd>
+                        <dt>Last content change</dt><dd>{{ isset($usage['last_content_change_at']) ? \Illuminate\Support\Carbon::parse($usage['last_content_change_at'])->diffForHumans() : '—' }}</dd>
+                    </dl>
+                    <div class="form-text mt-3">Usage updated {{ isset($usage['collected_at']) ? \Illuminate\Support\Carbon::parse($usage['collected_at'])->diffForHumans() : 'never' }} (hourly, <code>tenants:usage</code>).</div>
+                </div>
+            </div>
+
+                </div>
+                <div class="col-xl-6">
+            <div class="card pf-card mb-4">
+                <div class="card-header"><span><i data-feather="compass" class="me-1"></i> Quick actions</span></div>
+                <div class="card-body">
+                    <div class="pf-quick">
+                        <a href="#settings" data-tab-link="settings"><i data-feather="sliders"></i><span>Edit settings<small>Name, contact, front-end, webhook</small></span></a>
+                        <a href="#domains" data-tab-link="domains"><i data-feather="link"></i><span>Domains<small>{{ $tenant->domains->count() }} connected{{ count($pending) ? ' · '.count($pending).' waiting for DNS' : '' }}</small></span></a>
+                        <a href="#api-access" data-tab-link="api-access"><i data-feather="code"></i><span>API access<small>{{ $apiTokens->count() }} {{ \Illuminate\Support\Str::plural('token', $apiTokens->count()) }}</small></span></a>
+                        <a href="#backups" data-tab-link="backups"><i data-feather="database"></i><span>Backups<small>{{ count($backups) }} kept</small></span></a>
+                        <a href="#support" data-tab-link="support"><i data-feather="life-buoy"></i><span>Support<small>Reset an admin password</small></span></a>
+                    </div>
+                </div>
+            </div>
+            <div class="card pf-card mb-4">
+                <div class="card-header"><span><i data-feather="activity" class="me-1"></i> Latest activity</span><a href="#activity" class="small" data-tab-link="activity">See all</a></div>
+                <div class="card-body py-2">
+                    @forelse ($activity->take(5) as $log)
+                        <div class="pf-list-item">
+                            <div>
+                                <p class="pf-list-title">{{ \Illuminate\Support\Str::headline(str_replace('.', ' ', $log->action)) }}</p>
+                                <p class="pf-list-meta">{{ $log->actor }} · {{ $log->created_at?->diffForHumans() }}</p>
+                            </div>
+                            <span class="pf-chip">{{ $log->via }}</span>
+                        </div>
+                    @empty
+                        <div class="pf-empty"><i data-feather="activity"></i><p class="mb-0">Nothing recorded yet.</p></div>
+                    @endforelse
+                </div>
+            </div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="0">
+            <div class="row g-4">
+                <div class="col-xl-8">
             {{-- Settings --}}
             <div class="card pf-card mb-4">
                 <div class="card-header"><span><i data-feather="sliders" class="me-1"></i> Site settings</span></div>
@@ -134,6 +195,31 @@
                 </div>
             </div>
 
+            {{-- Danger zone --}}
+            <div class="card pf-card border-danger">
+                <div class="card-header text-danger"><span><i data-feather="alert-octagon" class="me-1"></i> Delete site</span></div>
+                <div class="card-body">
+                    <p class="small text-muted mb-2">
+                        @if ($isLegacy)
+                            Removes the site and its domains. The imported database <code>{{ $tenant->database()->getName() }}</code> is kept.
+                        @else
+                            Permanently deletes the site <strong>and its database</strong>. This cannot be undone.
+                        @endif
+                    </p>
+                    <form method="POST" action="{{ route('platform.tenants.destroy', $tenant) }}" class="d-flex gap-2">
+                        @csrf
+                        @method('DELETE')
+                        <input name="confirm_id" class="form-control" placeholder="Type {{ $tenant->id }} to confirm" required>
+                        <button class="btn btn-danger">Delete</button>
+                    </form>
+                </div>
+            </div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="domains" role="tabpanel" aria-labelledby="tab-domains" tabindex="0">
+            <div class="row g-4">
+                <div class="col-xl-8">
             {{-- Domains --}}
             <div class="card pf-card mb-4">
                 <div class="card-header"><span><i data-feather="link" class="me-1"></i> Domains</span>
@@ -190,8 +276,12 @@
                 </div>
             </div>
 
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="api-access" role="tabpanel" aria-labelledby="tab-api-access" tabindex="0">
             {{-- API access --}}
-            <div class="card pf-card mb-4" id="api-access">
+            <div class="card pf-card mb-4">
                 <div class="card-header"><span><i data-feather="code" class="me-1"></i> API access</span><span class="small text-muted fw-normal">For the client's separate front-end</span></div>
                 <div class="card-body">
                     @if ($new = session('new_token'))
@@ -246,65 +336,10 @@
             </div>
             @include('partials.api_access.copy_script')
 
-            {{-- Activity --}}
-            <div class="card pf-card mb-4">
-                <div class="card-header"><span><i data-feather="activity" class="me-1"></i> Recent activity</span><span class="small text-muted fw-normal">Console, platform API and sign-up</span></div>
-                <div class="table-responsive">
-                    <table class="table pf-table">
-                        <thead><tr><th>When</th><th>Action</th><th>By</th><th>Via</th></tr></thead>
-                        <tbody>
-                        @forelse ($activity as $log)
-                            <tr>
-                                <td class="text-nowrap">{{ $log->created_at?->format('j M Y H:i') }}</td>
-                                <td>
-                                    {{ \Illuminate\Support\Str::headline(str_replace('.', ' ', $log->action)) }}
-                                    @if ($log->details)<div class="pf-site-id">{{ collect($log->details)->map(fn ($v, $k) => "$k: ".(is_scalar($v) ? $v : json_encode($v)))->implode(', ') }}</div>@endif
-                                </td>
-                                <td>{{ $log->actor }}</td>
-                                <td><span class="pf-chip">{{ $log->via }}</span></td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="4" class="text-center text-muted py-4">Nothing recorded yet.</td></tr>
-                        @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
         </div>
-
-        <div class="col-xl-5">
-            {{-- Details --}}
-            <div class="card pf-card mb-4">
-                <div class="card-header"><span><i data-feather="info" class="me-1"></i> Details</span></div>
-                <div class="card-body">
-                    <dl class="pf-facts">
-                        <dt>Site id</dt><dd><code>{{ $tenant->id }}</code></dd>
-                        <dt>Database</dt><dd><code>{{ $tenant->database()->getName() }}</code></dd>
-                        <dt>Created</dt><dd>{{ $tenant->created_at?->format('j M Y, H:i') }}</dd>
-                        <dt>Contact</dt><dd>{{ $tenant->contact_email ?: '—' }}</dd>
-                        <dt>Front-end</dt><dd>{{ $tenant->frontend_url ?: '—' }}</dd>
-                        <dt>Last content change</dt><dd>{{ isset($usage['last_content_change_at']) ? \Illuminate\Support\Carbon::parse($usage['last_content_change_at'])->diffForHumans() : '—' }}</dd>
-                    </dl>
-                    <div class="form-text mt-3">Usage updated {{ isset($usage['collected_at']) ? \Illuminate\Support\Carbon::parse($usage['collected_at'])->diffForHumans() : 'never' }} (hourly, <code>tenants:usage</code>).</div>
-                </div>
-            </div>
-
-            {{-- Support --}}
-            <div class="card pf-card mb-4">
-                <div class="card-header"><span><i data-feather="lock" class="me-1"></i> Reset an admin password</span></div>
-                <div class="card-body">
-                    <form method="POST" action="{{ route('platform.tenants.reset_password', $tenant) }}" data-confirm="Give this user a new password? Their current password and API tokens stop working.">
-                        @csrf
-                        <input name="email" type="email" class="form-control mb-2" placeholder="User email (empty: the site's first Super Admin)">
-                        <div class="form-check mb-3">
-                            <input class="form-check-input" type="checkbox" name="send_email" value="1" id="send_email" checked>
-                            <label class="form-check-label small" for="send_email">Email the new password to the user</label>
-                        </div>
-                        <button class="btn btn-outline-secondary"><i data-feather="refresh-cw"></i> Reset password</button>
-                    </form>
-                </div>
-            </div>
-
+        <div class="tab-pane fade" id="backups" role="tabpanel" aria-labelledby="tab-backups" tabindex="0">
+            <div class="row g-4">
+                <div class="col-xl-8">
             {{-- Backups --}}
             <div class="card pf-card mb-4">
                 <div class="card-header">
@@ -337,25 +372,84 @@
                 </div>
             </div>
 
-            {{-- Danger zone --}}
-            <div class="card pf-card border-danger">
-                <div class="card-header text-danger"><span><i data-feather="alert-octagon" class="me-1"></i> Delete site</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="support" role="tabpanel" aria-labelledby="tab-support" tabindex="0">
+            <div class="row g-4">
+                <div class="col-xl-8">
+            {{-- Support --}}
+            <div class="card pf-card mb-4">
+                <div class="card-header"><span><i data-feather="lock" class="me-1"></i> Reset an admin password</span></div>
                 <div class="card-body">
-                    <p class="small text-muted mb-2">
-                        @if ($isLegacy)
-                            Removes the site and its domains. The imported database <code>{{ $tenant->database()->getName() }}</code> is kept.
-                        @else
-                            Permanently deletes the site <strong>and its database</strong>. This cannot be undone.
-                        @endif
-                    </p>
-                    <form method="POST" action="{{ route('platform.tenants.destroy', $tenant) }}" class="d-flex gap-2">
+                    <form method="POST" action="{{ route('platform.tenants.reset_password', $tenant) }}" data-confirm="Give this user a new password? Their current password and API tokens stop working.">
                         @csrf
-                        @method('DELETE')
-                        <input name="confirm_id" class="form-control" placeholder="Type {{ $tenant->id }} to confirm" required>
-                        <button class="btn btn-danger">Delete</button>
+                        <input name="email" type="email" class="form-control mb-2" placeholder="User email (empty: the site's first Super Admin)">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="send_email" value="1" id="send_email" checked>
+                            <label class="form-check-label small" for="send_email">Email the new password to the user</label>
+                        </div>
+                        <button class="btn btn-outline-secondary"><i data-feather="refresh-cw"></i> Reset password</button>
                     </form>
+                </div>
+            </div>
+
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="activity" role="tabpanel" aria-labelledby="tab-activity" tabindex="0">
+            {{-- Activity --}}
+            <div class="card pf-card mb-4">
+                <div class="card-header"><span><i data-feather="activity" class="me-1"></i> Recent activity</span><span class="small text-muted fw-normal">Console, platform API and sign-up</span></div>
+                <div class="table-responsive">
+                    <table class="table pf-table">
+                        <thead><tr><th>When</th><th>Action</th><th>By</th><th>Via</th></tr></thead>
+                        <tbody>
+                        @forelse ($activity as $log)
+                            <tr>
+                                <td class="text-nowrap">{{ $log->created_at?->format('j M Y H:i') }}</td>
+                                <td>
+                                    {{ \Illuminate\Support\Str::headline(str_replace('.', ' ', $log->action)) }}
+                                    @if ($log->details)<div class="pf-site-id">{{ collect($log->details)->map(fn ($v, $k) => "$k: ".(is_scalar($v) ? $v : json_encode($v)))->implode(', ') }}</div>@endif
+                                </td>
+                                <td>{{ $log->actor }}</td>
+                                <td><span class="pf-chip">{{ $log->via }}</span></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="text-center text-muted py-4">Nothing recorded yet.</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
     </div>
+
+    <script>
+        // Tabs: open the one named in the address (#domains), else the last one used on this
+        // site (so a saved form lands back on its tab), and remember the choice.
+        (function () {
+            var key = 'pf-tab-{{ $tenant->id }}';
+            var show = function (id) {
+                var button = document.getElementById('tab-' + id);
+                if (button && window.bootstrap) { bootstrap.Tab.getOrCreateInstance(button).show(); }
+            };
+            document.addEventListener('DOMContentLoaded', function () {
+                var hash = location.hash.replace('#', '');
+                var saved = null;
+                try { saved = sessionStorage.getItem(key); } catch (e) {}
+                show(document.getElementById('tab-' + hash) ? hash : (saved || 'overview'));
+                document.querySelectorAll('.pf-tabs [data-bs-toggle="tab"]').forEach(function (button) {
+                    button.addEventListener('shown.bs.tab', function () {
+                        var id = button.getAttribute('aria-controls');
+                        try { sessionStorage.setItem(key, id); } catch (e) {}
+                        history.replaceState(null, '', '#' + id);
+                    });
+                });
+                document.querySelectorAll('[data-tab-link]').forEach(function (link) {
+                    link.addEventListener('click', function (e) { e.preventDefault(); show(link.dataset.tabLink); window.scrollTo({ top: document.querySelector('.pf-tabs').offsetTop - 80, behavior: 'smooth' }); });
+                });
+            });
+        })();
+    </script>
 @endsection

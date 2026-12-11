@@ -2,9 +2,11 @@
 
 namespace App\Services\Api;
 
+use App\Mail\ApiTokensExpiring;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -17,6 +19,12 @@ use Laravel\Sanctum\PersonalAccessToken;
  */
 class ApiAccessService
 {
+    /** Tokens expiring within this many days are flagged, and their Super Admins emailed once. */
+    public const EXPIRY_WARNING_DAYS = 7;
+
+    /** Expired tokens are deleted this many days after they expired (kept a while so the list explains 401s). */
+    public const PRUNE_AFTER_DAYS = 30;
+
     /** Ready-made scopes, so nobody has to know ability names. */
     public const PRESETS = [
         'content_read' => [
@@ -74,6 +82,7 @@ class ApiAccessService
             'last_used_at' => $t->last_used_at,
             'expires_at' => $t->expires_at,
             'expired' => $t->expires_at !== null && $t->expires_at->isPast(),
+            'expiring_soon' => $t->expires_at !== null && $t->expires_at->isFuture() && $t->expires_at->lte(now()->addDays(self::EXPIRY_WARNING_DAYS)),
             'created_at' => $t->created_at,
         ]);
     }
@@ -102,6 +111,42 @@ class ApiAccessService
     public function revoke(int $id): bool
     {
         return (bool) PersonalAccessToken::query()->whereKey($id)->delete();
+    }
+
+    /**
+     * Emails the site's Super Admins about tokens that expire within
+     * EXPIRY_WARNING_DAYS and were not reminded yet. Returns how many tokens were listed.
+     */
+    public function remindExpiring(Tenant $tenant): int
+    {
+        $tokens = PersonalAccessToken::query()
+            ->whereNull('expiry_reminded_at')
+            ->whereNotNull('expires_at')
+            ->whereBetween('expires_at', [now(), now()->addDays(self::EXPIRY_WARNING_DAYS)])
+            ->orderBy('expires_at')
+            ->get();
+        $recipients = User::role(User::SUPER_ADMIN)->pluck('email')->filter()->unique()->values()->all();
+        if ($tokens->isEmpty() || $recipients === []) {
+            return 0;
+        }
+
+        $owners = User::withTrashed()->whereIn('id', $tokens->pluck('tokenable_id'))->pluck('email', 'id');
+        $rows = $tokens->map(fn (PersonalAccessToken $t) => [
+            'name' => $t->name,
+            'owner' => $owners[$t->tokenable_id] ?? 'removed user',
+            'expires_at' => $t->expires_at->format('j M Y, H:i'),
+        ])->all();
+
+        Mail::to($recipients)->send(new ApiTokensExpiring((string) $tenant->name, $rows, (string) $tenant->url('/admin/api-access')));
+        PersonalAccessToken::query()->whereKey($tokens->modelKeys())->update(['expiry_reminded_at' => now()]);
+
+        return $tokens->count();
+    }
+
+    /** Deletes tokens that expired more than PRUNE_AFTER_DAYS ago. Returns how many. */
+    public function pruneExpired(): int
+    {
+        return PersonalAccessToken::query()->where('expires_at', '<', now()->subDays(self::PRUNE_AFTER_DAYS))->delete();
     }
 
     /** The site's first active Super Admin: owner of tokens made from the platform console. */

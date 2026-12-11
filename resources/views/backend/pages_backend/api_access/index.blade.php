@@ -81,7 +81,9 @@
         .apx-scope.other { background: #f1f5f9; color: #475569; }
         .apx-status { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; font-weight: 600; }
         .apx-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-        .apx-status.on { color: #00a376; } .apx-status.idle { color: #8a97a6; } .apx-status.off { color: #d9475b; }
+        .apx-status.on { color: #00a376; } .apx-status.idle { color: #8a97a6; } .apx-status.off { color: #d9475b; } .apx-status.soon { color: #c26a00; }
+        .apx-soon { display: inline-flex; align-items: center; gap: .3rem; font-size: .72rem; font-weight: 700; color: #8a4b00; background: #fff4e0; border: 1px solid #ffd79a; border-radius: 999px; padding: .1rem .55rem; margin-left: .35rem; }
+        .apx-warn { border-radius: 14px; background: #fff8eb; border: 1px solid #ffd79a; color: #6b4300; padding: .85rem 1.1rem; margin-bottom: 1.25rem; display: flex; gap: .7rem; align-items: flex-start; }
         .apx-empty { text-align: center; padding: 2.5rem 1rem; color: #6b7a8c; }
         .apx-empty .apx-ic { width: 52px; height: 52px; border-radius: 16px; margin-bottom: .75rem; }
         .apx-empty .apx-ic svg { width: 24px; height: 24px; }
@@ -93,6 +95,7 @@
         $base = $connection['base_url'] ?? '';
         $now = now();
         $active = $tokens->where('expired', false);
+        $soon = $tokens->where('expiring_soon', true);
         $recent = $tokens->filter(fn ($t) => $t['last_used_at'] && $t['last_used_at']->gt($now->copy()->subDays(7)));
         $scopeClass = fn (array $abilities) => match (true) {
             $abilities === ['*'] => 'full',
@@ -139,11 +142,22 @@
         </div>
     @endif
 
+    @if ($soon->isNotEmpty())
+        <div class="apx-warn" role="alert">
+            <i data-feather="clock" class="icon-sm mt-1"></i>
+            <div>
+                <strong>{{ $soon->count() === 1 ? '1 token expires' : $soon->count().' tokens expire' }} within {{ \App\Services\Api\ApiAccessService::EXPIRY_WARNING_DAYS }} days:</strong>
+                {{ $soon->map(fn ($t) => $t['name'].' ('.$t['expires_at']->format('j M').')')->implode(', ') }}.
+                Create a replacement, update the front-end, then revoke the old one.
+            </div>
+        </div>
+    @endif
+
     {{-- Figures --}}
     <div class="row g-3 mb-3">
         @foreach ([
             ['Tokens', $tokens->count(), 'key', 'navy', 'On this site'],
-            ['Active', $active->count(), 'check-circle', 'teal', ($tokens->count() - $active->count()).' expired'],
+            ['Active', $active->count(), 'check-circle', 'teal', ($tokens->count() - $active->count()).' expired · '.$soon->count().' expiring soon'],
             ['Used this week', $recent->count(), 'activity', 'purple', 'Called the API in 7 days'],
             ['Webhooks', $connection['webhook_url'] ? 'On' : 'Off', 'radio', $connection['webhook_url'] ? 'cyan' : 'warning', $connection['webhook_url'] ? 'Front-end is notified' : 'Not set up'],
         ] as [$label, $value, $icon, $tone, $sub])
@@ -330,7 +344,12 @@ await fetch(`${process.env.PUBLIC_CMS_API_URL}/me`, {
                     </thead>
                     <tbody>
                     @foreach ($tokens as $token)
-                        @php($status = $token['expired'] ? ['off', 'Expired'] : ($token['last_used_at'] ? ['on', 'Active'] : ['idle', 'Not used yet']))
+                        @php($status = match (true) {
+                            $token['expired'] => ['off', 'Expired'],
+                            $token['expiring_soon'] => ['soon', 'Expiring soon'],
+                            (bool) $token['last_used_at'] => ['on', 'Active'],
+                            default => ['idle', 'Not used yet'],
+                        })
                         <tr>
                             <td>
                                 <div class="apx-token">
@@ -341,7 +360,10 @@ await fetch(`${process.env.PUBLIC_CMS_API_URL}/me`, {
                             <td><span class="apx-scope {{ $scopeClass($token['abilities']) }}">{{ $token['scope'] }}</span></td>
                             <td><span class="apx-status {{ $status[0] }}">{{ $status[1] }}</span></td>
                             <td>{{ $token['last_used_at']?->diffForHumans() ?? '—' }}</td>
-                            <td>{{ $token['expires_at']?->format('j M Y') ?? 'Never' }}</td>
+                            <td>
+                                {{ $token['expires_at']?->format('j M Y') ?? 'Never' }}
+                                @if ($token['expiring_soon'])<span class="apx-soon" title="Expires {{ $token['expires_at']->diffForHumans() }}"><i data-feather="clock" style="width:12px;height:12px"></i> {{ $token['expires_at']->diffForHumans(null, true) }} left</span>@endif
+                            </td>
                             <td class="text-end">
                                 <form method="POST" action="{{ route('api_access.destroy', $token['id']) }}" class="d-inline js-swal-confirm"
                                       data-swal-title="Revoke this token?" data-swal-text="Apps using &quot;{{ $token['name'] }}&quot; will stop working straight away." data-swal-confirm="Revoke">

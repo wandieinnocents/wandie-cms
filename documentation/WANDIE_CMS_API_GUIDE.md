@@ -39,13 +39,17 @@ Accept: application/json
   "status_code": 201,
   "message": "Token created.",
   "data": {
-    "token": "3|Qm9…",
+    "token": "3|wcms_Qm9…",
     "token_type": "Bearer",
     "user": { "id": 1, "first_name": "Site", "last_name": "Administrator", "email": "admin@acme.com", "username": "admin", "roles": ["Super Admin"], "created_at": "…" }
   }
 }
 ```
 Wrong credentials return `422`, with `errors.email`. The endpoint is throttled to 10 requests per minute.
+
+Tokens start with `wcms_` after the id (older tokens without it keep working), so a leaked token is easy to spot and secret scanners can look for it. Super Admins can also create and revoke tokens in the admin under **Super Admin → API Access & Tokens**. Tokens with an expiry date are flagged there in their last 7 days, and the site's Super Admins are emailed once; tokens are deleted 30 days after they expire. Deleting a user revokes their tokens.
+
+Responses to requests that carry a token are sent with `Cache-Control: no-store, private`: never cache them in a shared cache or CDN.
 
 ### Token abilities
 A token never allows more than the user's permissions; abilities narrow it further.
@@ -285,7 +289,7 @@ Every v1 response uses `App\Services\Api\ApiResponse`:
 | 405 | The module does not offer this action through the API |
 | 409 | A record still used by others cannot be deleted for good |
 | 422 | Validation failed |
-| 429 | Rate limit (`api` limiter: 60 per minute per tenant+user, or per tenant+IP) |
+| 429 | Rate limit. Without a token: 60 per minute per visitor per site (`API_RATE_LIMIT`). With a token: 300 per minute per token (`API_TOKEN_RATE_LIMIT`), and 600 per minute for all token calls from one address (`API_TOKEN_IP_RATE_LIMIT`). The `Retry-After` header says when to try again |
 | 502 | The payment provider (Flutterwave, Pesapal) refused or could not be reached |
 
 ### Naming and format

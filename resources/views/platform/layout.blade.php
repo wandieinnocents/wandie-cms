@@ -45,7 +45,7 @@
     <nav class="sidebar">
         <div class="sidebar-header">
             <a href="{{ route('platform.dashboard') }}" class="sidebar-brand">
-                WANDIE<span> CMS</span> <small class="pf-brand-tag">Platform</small>
+                WANDIE<span> CMS</span>
             </a>
             <div class="sidebar-toggler not-active">
                 <span></span><span></span><span></span>
@@ -83,7 +83,7 @@
             <a href="#" class="sidebar-toggler"><i data-feather="menu"></i></a>
             <div class="navbar-content">
                 <div class="me-auto d-flex align-items-center">
-                    <p class="navbar-title">@yield('title', 'Platform')<small>@yield('subtitle', 'Wandie CMS platform console')</small></p>
+                    <p class="navbar-title">@yield('title', 'Dashboard')@hasSection('subtitle')<small>@yield('subtitle')</small>@endif</p>
                 </div>
                 <ul class="navbar-nav">
                     @if ($awaitingSignups)

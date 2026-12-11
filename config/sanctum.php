@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EncryptCookies;
+use App\Http\Middleware\VerifyCsrfToken;
 use Laravel\Sanctum\Sanctum;
 
 return [
@@ -49,6 +51,13 @@ return [
     'expiration' => null,
 
     /*
+    | New tokens start with this prefix (e.g. 12|wcms_...), so a leaked token is easy
+    | to recognise and secret scanners (GitHub, GitGuardian) can be told to look for it.
+    | Tokens created before it was set keep working.
+    */
+    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', 'wcms_'),
+
+    /*
     |--------------------------------------------------------------------------
     | Sanctum Middleware
     |--------------------------------------------------------------------------
@@ -60,8 +69,8 @@ return [
     */
 
     'middleware' => [
-        'verify_csrf_token' => App\Http\Middleware\VerifyCsrfToken::class,
-        'encrypt_cookies' => App\Http\Middleware\EncryptCookies::class,
+        'verify_csrf_token' => VerifyCsrfToken::class,
+        'encrypt_cookies' => EncryptCookies::class,
     ],
 
 ];

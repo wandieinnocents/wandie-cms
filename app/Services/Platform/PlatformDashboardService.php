@@ -62,6 +62,7 @@ class PlatformDashboardService
             ['label' => 'Users across sites', 'value' => number_format($usage('users')), 'icon' => 'users', 'tone' => 'info'],
             ['label' => 'Storage used', 'value' => $this->size($bytes), 'icon' => 'hard-drive', 'tone' => 'purple'],
             ['label' => 'API tokens', 'value' => number_format($usage('api_tokens')), 'icon' => 'key', 'tone' => 'danger'],
+            ['label' => 'Connected front-ends', 'value' => number_format($tenants->filter(fn ($t) => $t->frontend_url || $t->webhook_url)->count()), 'icon' => 'monitor', 'tone' => 'slate'],
         ];
     }
 
@@ -71,21 +72,13 @@ class PlatformDashboardService
         $since = now()->subDays(30);
         $admins = CentralUser::query()->get(['id', 'is_active']);
         $actions = PlatformAuditLog::query()->where('created_at', '>=', $since)->whereIn('via', ['console', 'api'])->get(['central_user_id', 'via']);
-        $reviewed = PlatformSignup::query()->whereNotNull('reviewed_at')->where('reviewed_at', '>=', $since)->get(['status', 'created_at', 'reviewed_at']);
-        $rejected = $reviewed->where('status', PlatformSignup::REJECTED)->count();
-        $hours = $reviewed->avg(fn ($s) => $s->created_at ? $s->created_at->diffInMinutes($s->reviewed_at) / 60 : 0);
+        $reviewed = PlatformSignup::query()->whereNotNull('reviewed_at')->where('reviewed_at', '>=', $since)->count();
 
         return [
-            ['label' => 'Platform admins', 'value' => number_format($admins->where('is_active', true)->count()), 'icon' => 'shield', 'tone' => 'navy',
-                'note' => $admins->where('is_active', false)->count().' disabled'],
-            ['label' => 'Admin actions (30 days)', 'value' => number_format($actions->count()), 'icon' => 'activity', 'tone' => 'teal',
-                'note' => $actions->where('via', 'console')->count().' console · '.$actions->where('via', 'api')->count().' API'],
-            ['label' => 'Active admins (30 days)', 'value' => number_format($actions->pluck('central_user_id')->filter()->unique()->count()), 'icon' => 'user-check', 'tone' => 'cyan',
-                'note' => 'Made at least one change'],
-            ['label' => 'Sign-ups reviewed (30 days)', 'value' => number_format($reviewed->count()), 'icon' => 'clipboard', 'tone' => 'warning',
-                'note' => ($reviewed->count() - $rejected).' approved · '.$rejected.' rejected'],
-            ['label' => 'Average review time', 'value' => $reviewed->isEmpty() ? '—' : ($hours < 1 ? round($hours * 60).' min' : round($hours, 1).' h'), 'icon' => 'clock', 'tone' => 'slate',
-                'note' => 'From request to decision'],
+            ['label' => 'Platform admins', 'value' => number_format($admins->where('is_active', true)->count()), 'icon' => 'shield', 'tone' => 'navy'],
+            ['label' => 'Admin actions (30 days)', 'value' => number_format($actions->count()), 'icon' => 'activity', 'tone' => 'teal'],
+            ['label' => 'Active admins (30 days)', 'value' => number_format($actions->pluck('central_user_id')->filter()->unique()->count()), 'icon' => 'user-check', 'tone' => 'cyan'],
+            ['label' => 'Sign-ups reviewed (30 days)', 'value' => number_format($reviewed), 'icon' => 'clipboard', 'tone' => 'warning'],
         ];
     }
 
