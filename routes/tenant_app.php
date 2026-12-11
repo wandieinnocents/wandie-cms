@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BackEnd\Administration\ApiAccessController;
 use App\Http\Controllers\BackEnd\Barcodes\BarcodeController;
 use App\Http\Controllers\BackEnd\Branches\BranchController;
 use App\Http\Controllers\BackEnd\Brands\BrandController;
@@ -71,6 +72,7 @@ Route::prefix('admin')->middleware('auth')->group(function () {
     Route::get('/menu/website-configuration', [MenuPageController::class, 'websiteConfiguration'])->name('menu.website_configuration');
     Route::get('/menu/engagement', [MenuPageController::class, 'engagement'])->name('menu.engagement');
     Route::get('/menu/administration', [MenuPageController::class, 'administration'])->name('menu.administration');
+    Route::get('/menu/super-admin', [MenuPageController::class, 'superAdmin'])->name('menu.super_admin');
 
     // branches
     Route::resource('/branches', BranchController::class);
@@ -224,6 +226,10 @@ Route::prefix('admin')->middleware('auth')->group(function () {
     // roles and permissions
     Route::resource('roles', RoleController::class);
     Route::resource('users', UserController::class);
+    // API access: connection details and API tokens for a separate front-end
+    Route::get('api-access', [ApiAccessController::class, 'index'])->name('api_access.index');
+    Route::post('api-access/tokens', [ApiAccessController::class, 'store'])->name('api_access.store');
+    Route::delete('api-access/tokens/{token}', [ApiAccessController::class, 'destroy'])->whereNumber('token')->name('api_access.destroy');
 
     // project staff payment budgets
     Route::resource('project_staff_payment_budgets', ProjectStaffPaymentBudgetController::class);

@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StoreTenantRequest;
 use App\Models\PlatformAuditLog;
 use App\Models\PlatformSignup;
 use App\Models\Tenant;
+use App\Services\Api\ApiAccessService;
 use App\Services\Platform\DomainManager;
 use App\Services\Platform\PlanLimits;
 use App\Services\Platform\SignupService;
@@ -86,7 +87,21 @@ class TenantController extends Controller
             'backups' => app(TenantBackups::class)->list($tenant),
             'limits' => app(PlanLimits::class),
             'activity' => PlatformAuditLog::where('tenant_id', $tenant->getTenantKey())->orderByDesc('id')->take(15)->get(),
+            'apiConnection' => app(ApiAccessService::class)->connection($tenant),
+            'apiTokens' => $this->apiTokens($tenant),
         ]);
+    }
+
+    /** The site's API tokens; an empty list when its database cannot be reached. */
+    private function apiTokens(Tenant $tenant)
+    {
+        try {
+            return $tenant->run(fn () => app(ApiAccessService::class)->tokens());
+        } catch (\Throwable $e) {
+            report($e);
+
+            return collect();
+        }
     }
 
     public function suspend(Tenant $tenant)

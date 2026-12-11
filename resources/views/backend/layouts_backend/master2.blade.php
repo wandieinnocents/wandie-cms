@@ -283,6 +283,16 @@
                         </li>
                     @endif
 
+                    {{-- Super Admin: pages only a Super Admin may open --}}
+                    @if (Auth::user()->isSuperAdmin())
+                        <li class="nav-item {{ request()->is('admin/menu/super-admin*') || request()->is('admin/api-access*') ? 'active' : '' }}">
+                            <a href="{{ route('menu.super_admin') }}" class="nav-link">
+                                <i class="link-icon" data-feather="shield"></i>
+                                <span class="link-title">Super Admin</span>
+                            </a>
+                        </li>
+                    @endif
+
                     <li class="nav-item">
                         <a href="{{ route('logout') }}" class="nav-link" data-logout>
                             <i class="link-icon" data-feather="log-out"></i>

@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GeographyController;
 use App\Http\Controllers\Admin\SignupController;
 use App\Http\Controllers\Admin\SignupReviewController;
+use App\Http\Controllers\Admin\TenantApiAccessController;
 use App\Http\Controllers\Admin\TenantBackupController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\TenantDomainController;
@@ -68,6 +69,8 @@ foreach (config('tenancy.central_domains') as $index => $domain) {
                 Route::post('tenants/{tenant}/domains', [TenantDomainController::class, 'store'])->name('tenants.domains.store');
                 Route::post('tenants/{tenant}/domains/{domain}/verify', [TenantDomainController::class, 'verify'])->where('domain', '[A-Za-z0-9.\-]+')->name('tenants.domains.verify');
                 Route::delete('tenants/{tenant}/domains/{domain}', [TenantDomainController::class, 'destroy'])->where('domain', '[A-Za-z0-9.\-]+')->name('tenants.domains.destroy');
+                Route::post('tenants/{tenant}/api-tokens', [TenantApiAccessController::class, 'store'])->name('tenants.api_tokens.store');
+                Route::delete('tenants/{tenant}/api-tokens/{token}', [TenantApiAccessController::class, 'destroy'])->whereNumber('token')->name('tenants.api_tokens.destroy');
                 Route::post('tenants/{tenant}/reset-password', [TenantSupportController::class, 'resetPassword'])->name('tenants.reset_password');
                 Route::post('tenants/{tenant}/impersonate', [TenantSupportController::class, 'impersonate'])->name('tenants.impersonate');
                 Route::post('tenants/{tenant}/backups', [TenantBackupController::class, 'store'])->name('tenants.backups.store');

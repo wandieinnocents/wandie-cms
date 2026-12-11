@@ -190,6 +190,62 @@
                 </div>
             </div>
 
+            {{-- API access --}}
+            <div class="card pf-card mb-4" id="api-access">
+                <div class="card-header"><span><i data-feather="code" class="me-1"></i> API access</span><span class="small text-muted fw-normal">For the client's separate front-end</span></div>
+                <div class="card-body">
+                    @if ($new = session('new_token'))
+                        <div class="alert alert-warning pf-alert"><i data-feather="key"></i>
+                            <div class="flex-grow-1">
+                                <strong>Token "{{ $new['name'] }}" created for {{ $new['owner'] }}.</strong> Copy it now and give it to the client's developer: it is not shown again.
+                                <div class="input-group mt-2">
+                                    <input type="text" class="form-control font-monospace" id="new-token" value="{{ $new['token'] }}" readonly>
+                                    <button class="btn btn-dark" type="button" data-copy="#new-token">Copy</button>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+
+                    @include('partials.api_access.connection', ['connection' => $apiConnection, 'webhookHint' => 'Set them in Site settings above.'])
+
+                    <h6 class="mt-4 mb-2">Tokens on this site <span class="text-muted fw-normal small">({{ $apiTokens->count() }})</span></h6>
+                    <p class="small text-muted mb-2">The client manages its own tokens in its admin under <strong>Administration → API Access &amp; Tokens</strong>{{ $tenant->url() ? ' ('.$tenant->url('/admin/api-access').')' : '' }}.</p>
+                    <div class="border rounded mb-3">
+                        @include('partials.api_access.tokens', [
+                            'tokens' => $apiTokens,
+                            'revokeUrl' => fn ($id) => route('platform.tenants.api_tokens.destroy', [$tenant, $id]),
+                            'method' => 'DELETE',
+                        ])
+                    </div>
+
+                    <form method="POST" action="{{ route('platform.tenants.api_tokens.store', $tenant) }}" class="row g-2 align-items-end">
+                        @csrf
+                        <div class="col-md-4">
+                            <label class="form-label small" for="api-token-name">New token for the Super Admin</label>
+                            <input id="api-token-name" name="name" class="form-control" required maxlength="100" placeholder="e.g. Next.js website">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small" for="api-token-preset">Access</label>
+                            <select id="api-token-preset" name="preset" class="form-select">
+                                @foreach (\App\Services\Api\ApiAccessService::PRESETS as $key => $preset)
+                                    <option value="{{ $key }}">{{ $preset['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small" for="api-token-expiry">Expires</label>
+                            <select id="api-token-expiry" name="expires_in_days" class="form-select">
+                                <option value="">Never</option>
+                                <option value="90">90 days</option>
+                                <option value="365">1 year</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-grid"><button class="btn btn-pf">Create</button></div>
+                    </form>
+                </div>
+            </div>
+            @include('partials.api_access.copy_script')
+
             {{-- Activity --}}
             <div class="card pf-card mb-4">
                 <div class="card-header"><span><i data-feather="activity" class="me-1"></i> Recent activity</span><span class="small text-muted fw-normal">Console, platform API and sign-up</span></div>

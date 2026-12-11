@@ -60,4 +60,12 @@ class MenuPageController extends Controller
     {
         return view('backend.pages_backend.menu.administration');
     }
+
+    /** Everything only a Super Admin may manage (API access, ...). */
+    public function superAdmin(): View
+    {
+        abort_unless(auth()->user()?->isSuperAdmin(), 403);
+
+        return view('backend.pages_backend.menu.super_admin');
+    }
 }
