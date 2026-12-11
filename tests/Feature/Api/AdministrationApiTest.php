@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Jobs\ProvisionTenant;
 use App\Models\PermissionCategory;
+use App\Models\PlatformSignup;
 use App\Models\User;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Queue;
@@ -73,6 +74,14 @@ class AdministrationApiTest extends TenancyTestCase
                 ->assertStatus(422)->assertJsonValidationErrors(['username', 'email', 'password', 'roles'], 'errors');
 
             $this->api($token)->deleteJson($this->url('alpha', "api/v1/admin/users/$id"))->assertOk();
+
+            // A user already on the site (even removed, in any letter case) cannot be added again.
+            foreach (['admin@alpha.test', strtoupper("$name@example.com")] as $email) {
+                $this->api($token)->postJson($this->url('alpha', 'api/v1/admin/users'), [
+                    'first_name' => 'Again', 'last_name' => 'Tester', 'username' => $name.'x', 'email' => $email, 'pin' => (string) random_int(10000, 99999),
+                    'password' => 'long-password', 'confirm-password' => 'long-password', 'roles' => ['Admin'],
+                ])->assertStatus(422)->assertJsonValidationErrors(['email'], 'errors');
+            }
         } finally {
             $this->inTenant('alpha', fn () => User::withTrashed()->whereKey($id)->forceDelete());
         }
@@ -143,8 +152,11 @@ class AdministrationApiTest extends TenancyTestCase
         Queue::fake();
         $this->api()->getJson("$central/signup/check?subdomain=alpha")->assertOk()->assertJsonPath('data.available', false);
         $this->api()->postJson("$central/signup", ['name' => 'x', 'subdomain' => 'Bad Name!', 'email' => 'no'])->assertStatus(422);
-        $this->api()->postJson("$central/signup", ['name' => 'New Site', 'subdomain' => 'newsite'.random_int(100, 999), 'email' => 'owner@example.com', 'terms' => true])
-            ->assertStatus(202);
-        Queue::assertPushed(ProvisionTenant::class);
+        $subdomain = 'newsite'.random_int(100, 999);
+        $this->api()->postJson("$central/signup", ['name' => 'New Site', 'subdomain' => $subdomain, 'email' => 'owner@example.com', 'terms' => true])
+            ->assertStatus(202)->assertJsonPath('data.status', 'awaiting_approval');
+        // Nothing is created until a platform admin approves the request.
+        Queue::assertNotPushed(ProvisionTenant::class);
+        PlatformSignup::where('subdomain', $subdomain)->delete();
     }
 }

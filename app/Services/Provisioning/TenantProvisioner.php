@@ -34,7 +34,8 @@ class TenantProvisioner
         string $adminEmail,
         ?string $customDomain = null,
         ?string $adminPassword = null,
-        ?string $plan = null
+        ?string $plan = null,
+        ?string $adminName = null
     ): array {
         $subdomain = $this->normaliseSubdomain($subdomain);
         $this->assertDomainAvailable($subdomain);
@@ -74,7 +75,7 @@ class TenantProvisioner
                 $tenant->domains()->create(['domain' => $customDomain]);
             }
 
-            $this->withoutAuthenticatedUser(fn () => $tenant->run(function () use ($name, $adminEmail, $adminPassword) {
+            $this->withoutAuthenticatedUser(fn () => $tenant->run(function () use ($name, $adminEmail, $adminPassword, $adminName) {
                 Artisan::call('db:seed', [
                     '--class' => TenantDatabaseSeeder::class,
                     '--force' => true,
@@ -83,7 +84,7 @@ class TenantProvisioner
                 WebsiteSetting::saveGroup('general', ['site_name' => $name]);
                 WebsiteSetting::saveGroup('contact', ['company_email' => $adminEmail]);
 
-                $this->createTenantAdmin($name, $adminEmail, $adminPassword);
+                $this->createTenantAdmin($name, $adminEmail, $adminPassword, $adminName);
             }));
         } catch (\Throwable $e) {
             // Roll back: deleting the tenant also drops its database (TenantDeleted pipeline).
@@ -291,14 +292,18 @@ class TenantProvisioner
         }
     }
 
-    protected function createTenantAdmin(string $tenantName, string $email, string $password): User
+    protected function createTenantAdmin(string $tenantName, string $email, string $password, ?string $adminName = null): User
     {
         $user = User::withTrashed()->firstOrNew(['email' => $email]);
         $isNew = ! $user->exists;
 
+        // "Site Administrator" unless a name is given; the last word is the last name.
+        $parts = preg_split('/\s+/', trim($adminName ?: 'Site Administrator'));
+        $lastName = count($parts) > 1 ? array_pop($parts) : '';
+
         $user->fill([
-            'first_name' => 'Site',
-            'last_name' => 'Administrator',
+            'first_name' => implode(' ', $parts),
+            'last_name' => $lastName,
             'username' => Str::before($email, '@'),
             'staff_position_id' => DB::table('staff_positions')->value('id'),
             'photo' => 'placeholder.png',

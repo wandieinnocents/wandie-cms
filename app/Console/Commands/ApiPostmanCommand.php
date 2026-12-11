@@ -141,13 +141,14 @@ class ApiPostmanCommand extends Command
             $this->request('Show a site', 'GET', 'tenants/:tenant', $p + $tenant + [
                 'description' => 'Domains, pending domains with their DNS record, webhook secret, plan limits and the latest usage figures.',
             ]),
-            $this->request('Create a site', 'POST', 'tenants', $p + [
+            $this->request('Request a site', 'POST', 'tenants', $p + [
                 'fields' => $this->catalog->rules(TenantManager::provisionRules()),
-                'json' => ['name' => 'Acme Ltd', 'subdomain' => 'acme', 'admin_email' => 'admin@acme.com', 'plan' => config('plans.default'), 'custom_domain' => null, 'send_credentials' => false],
-                'description' => "Creates the site, its database and its Super Admin (takes up to a minute).\n\n"
-                    .'The admin password is returned **once**, in `data.admin.password` (and emailed with `send_credentials=true`). '
-                    .'A `custom_domain` waits for DNS verification: `data.custom_domain.dns_record` is the TXT record to create.',
-                'test' => $this->saveFromResponse(['tenant_id' => 'body.data.tenant.id'], 201),
+                'json' => ['name' => 'Acme Ltd', 'subdomain' => 'acme', 'admin_name' => 'Site Administrator', 'admin_email' => 'admin@acme.com', 'admin_password' => 'Choose-a-strong-1', 'custom_domain' => null, 'send_credentials' => false],
+                'description' => '**Nothing is created yet**: like every new site, it waits for approval (202). Approve it with *Sign-up requests → Approve*; '
+                    ."the site, its database and its only user, the Super Admin, are then created in the background.\n\n"
+                    .'Without `admin_password` one is generated and emailed. A `custom_domain` is added once the site exists, waiting for DNS. '
+                    .'422 when the subdomain or custom domain is already on the platform or requested.',
+                'test' => $this->saveFromResponse(['signup_id' => 'body.data.id'], 202),
             ]),
             $this->request('Update a site', 'PATCH', 'tenants/:tenant', $p + $tenant + [
                 'fields' => $this->optional($this->catalog->rules(TenantManager::settingsRules(partial: true))),
@@ -228,11 +229,11 @@ class ApiPostmanCommand extends Command
             $this->request('Sign up for a new site', 'POST', 'signup', $p + ['auth' => 'none',
                 'fields' => $this->catalog->rules(app(SignupService::class)->rules()),
                 'json' => ['name' => 'My Organisation', 'subdomain' => 'mysite', 'email' => 'owner@example.com', 'terms' => true],
-                'description' => '202: the site is created in the background and the sign-in details are emailed to `email`. '
+                'description' => '202 with status `awaiting_approval`: nothing is created until a platform admin approves the request (**Approve a sign-up** below); then the site is created in the background and the sign-in details are emailed to `email`. '
                     ."Rate limited to 3 per 10 minutes per visitor.\n\nSaves `data.id` in `signup_id` to follow it below.",
                 'test' => $this->saveFromResponse(['signup_id' => 'body.data.id'], 202)]),
             $this->request('Sign-up progress', 'GET', 'signup/:id', $p + ['auth' => 'none', 'vars' => ['id' => '{{signup_id}}'],
-                'description' => "`status`: pending, ready (with `login_url`), email_failed (site made, email not sent: the platform team sends new details) or failed.\n\nPoll every few seconds after signing up."]),
+                'description' => "`status`: awaiting_approval, rejected, pending (approved, being created), ready (with `login_url`), email_failed (site made, email not sent: the platform team sends new details) or failed. `message` is a sentence for the person.\n\nPoll every minute or so while it is awaiting approval."]),
         ]);
 
         $oversight = $this->folder('Oversight', 'What happened on the platform.', [
@@ -246,9 +247,17 @@ class ApiPostmanCommand extends Command
                 ['key' => 'per_page', 'value' => '50', 'disabled' => true, 'description' => '1-200'],
             ], 'description' => "Every change made in the console or the platform API (who, what, which site, when) plus sign-up events. Route parameters only, never request bodies.\n\nAbility `audit:read` (or `*`)."]),
             $this->request('Sign-ups', 'GET', 'signups', $p + ['query' => [
-                ['key' => 'filter[status]', 'value' => 'failed', 'disabled' => true, 'description' => 'pending, ready, email_failed or failed'],
+                ['key' => 'filter[status]', 'value' => 'awaiting_approval', 'disabled' => true, 'description' => 'awaiting_approval, rejected, pending, ready, email_failed or failed'],
                 ['key' => 'search', 'value' => '', 'disabled' => true, 'description' => 'Email, address or name'],
-            ], 'description' => 'Self-service sign-ups with their error, newest first. Ability `tenants:read`.']),
+            ], 'description' => 'Self-service sign-ups with their error and review, newest first. Ability `tenants:read`.']),
+            $this->request('Approve a sign-up', 'POST', 'signups/:id/approve', $p + ['vars' => ['id' => '{{signup_id}}'],
+                'json' => ['plan' => config('plans.signup_plan'), 'note' => 'Checked by phone'],
+                'description' => "Creates the site in the background (database, admin) and emails the sign-in details. `plan` defaults to `SIGNUP_PLAN`.\n\n"
+                    .'422 when the sign-up was already reviewed or its address was taken meanwhile. Ability `tenants:write`.']),
+            $this->request('Reject a sign-up', 'POST', 'signups/:id/reject', $p + ['vars' => ['id' => '{{signup_id}}'],
+                'json' => ['reason' => 'We could not verify your organisation.', 'notify' => true],
+                'description' => "Nothing is created and the address becomes free again. `reason` is emailed to the person unless `notify` is false (e.g. obvious spam).\n\n"
+                    .'422 when already reviewed. Ability `tenants:write`.']),
         ]);
 
         $folder = $this->folder('0. Platform (central)', "The platform API, on the **central** domain (`platform_url`), for platform admins: create and manage sites, their domains and backups, and the shared geography.\n\n"
@@ -523,13 +532,24 @@ class ApiPostmanCommand extends Command
 
         $write = "Token ability `$key:write` or `admin:write`, plus the user's permission.";
         $fields = in_array('create', $d['actions'], true) ? $this->catalog->admin($service) : [];
-        $writes = $this->writeRequests($key, $path, $var, $fields, $write, 'Deletes the record.');
+        $writes = $this->writeRequests($key, $path, $var, $fields, $write, 'Deletes the record.', $key === 'payments' ? 'body.data.payment.id' : 'body.data.id');
+        if ($key === 'payments') {
+            $writes[0]['name'] = 'Start a payment (Flutterwave)';
+            $writes[0]['request']['description'] = "Records the payment and asks Flutterwave for its payment page. Answers `payment` and `payment_url`: send the payer there.\n\n"
+                ."After paying, Flutterwave brings the payer back to the site, which confirms the payment with Flutterwave and, with `return_url` (on the site's `frontend_url` or one of its domains), "
+                ."sends them on to `return_url?reference=<reference>&payment=paid|pending|failed|cancelled`.\n\n"
+                ."502 when Flutterwave refuses (the attempt is still saved, status `failed`). Super Admin or Admin only; ability `payments:write` or `admin:write`. Saves the new id in `$var`.\n\n"
+                .$this->fieldTable($fields);
+        }
         foreach (['create' => 0, 'edit' => 1, 'delete' => 2] as $action => $index) {
             if (in_array($action, $d['actions'], true)) {
                 $items[] = $writes[$index];
             }
         }
         $byId = ['vars' => ['id' => '{{'.$var.'}}']];
+        if (in_array('toggle', $d['actions'], true)) {
+            $items[] = $this->request("Switch on / off ($key)", 'PATCH', "$path/:id/toggle", $byId + ['description' => $write.' Needs the edit permission. Flips `is_active`, like the switch on the admin list.']);
+        }
         $items = array_merge($items, $this->adminExtras($key, $var));
         if (in_array('duplicate', $d['actions'], true)) {
             $items[] = $this->request("Duplicate ($key)", 'POST', "$path/:id/duplicate", $byId + [
@@ -560,6 +580,15 @@ class ApiPostmanCommand extends Command
                     'description' => "Creates or updates products and their variants from the CSV (start from **Export products**). Needs the product-create permission.\n\n"
                         .'Answers the counts created / updated and `notes` for rows that were skipped.']),
             ],
+            'projects' => [
+                $this->request('Projects analytics dashboard', 'GET', 'admin/projects/dashboard', ['description' => "The Projects analytics dashboard: `overview`, `tasks`, `finance`, `distribution`, 12-month `trends`, `project_managers`, `staff` and short project `lists` (top performing, recent, upcoming deadlines, high risk, over budget, recent deposits).\n\n"
+                    .'Permission `projects-dashboard`; ability `projects:read`, `reports:read` or `admin:read`.']),
+            ],
+            'payments' => [
+                $this->request('Check a payment with Flutterwave', 'POST', 'admin/payments/:id/verify', ['vars' => ['id' => '{{'.$var.'}}'],
+                    'description' => "Asks Flutterwave for the payment's state (by its reference) and saves it. A payment is only marked `paid` when Flutterwave confirms the reference, the full amount and the currency.\n\n"
+                        .'502 when Flutterwave cannot be reached. Ability `payments:write` or `admin:write`.']),
+            ],
             'project-tasks' => [
                 $this->request('Move a task to another status', 'PATCH', 'admin/project-tasks/:id/status', ['vars' => ['id' => '{{'.$var.'}}'],
                     'json' => ['status_id' => 1],
@@ -570,14 +599,14 @@ class ApiPostmanCommand extends Command
     }
 
     /** Create, update, delete requests for one module. Create saves the new id in {{$var}}. */
-    private function writeRequests(string $key, string $path, string $var, array $fields, string $ability, string $deleteNote): array
+    private function writeRequests(string $key, string $path, string $var, array $fields, string $ability, string $deleteNote, string $idPath = 'body.data.id'): array
     {
         $files = ApiFieldCatalog::hasFiles($fields);
         $byId = ['vars' => ['id' => '{{'.$var.'}}']];
 
         return [
             $this->request("Create ($key)", 'POST', $path, ['fields' => $fields, 'description' => $ability."\n\nSaves the new id in `$var` for the requests below.",
-                'test' => $this->saveFromResponse([$var => 'body.data.id'], 201)]),
+                'test' => $this->saveFromResponse([$var => $idPath], 201)]),
             $this->request("Update ($key)", $files ? 'POST' : 'PATCH', "$path/:id", $byId + [
                 'fields' => $this->optional($fields), 'spoof' => $files,
                 'description' => $ability."\n\nSend only the fields you change; the others keep their value."

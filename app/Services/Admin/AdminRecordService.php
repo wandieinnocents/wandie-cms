@@ -58,7 +58,10 @@ abstract class AdminRecordService
     /** Attributes never returned. */
     protected array $hidden = [];
 
-    /** Which writes the API offers. */
+    /**
+     * Which writes the API offers. Add "toggle" for modules with an is_active
+     * switch (PATCH {id}/toggle, checked against the edit permission).
+     */
     protected array $actions = ['create', 'edit', 'delete'];
 
     /**
@@ -149,7 +152,7 @@ abstract class AdminRecordService
         $permission = match (true) {
             $trashAction => $this->trash[$action],
             $action === 'duplicate' => $this->duplicable()['permission'],
-            default => $this->permissions[$action] ?? $this->permission.'-'.$action,
+            default => $this->permissions[$action] ?? $this->permission.'-'.($action === 'toggle' ? 'edit' : $action),
         };
         abort_unless(Gate::forUser($user)->allows($permission), 403, 'You do not have permission to '.$action.' '.$this->key.'.');
     }
@@ -251,6 +254,16 @@ abstract class AdminRecordService
     public function remove(Model $record, User $user): void
     {
         $record->delete();
+    }
+
+    /** Switches is_active on or off, as the admin list's switch does. */
+    public function toggle(Model $record, User $user): Model
+    {
+        $record->is_active = ! $record->is_active;
+        $record->updated_by = $user->id;
+        $record->save();
+
+        return $record;
     }
 
     /** Copies a record as the admin list's copy button does (new name, code, slug and files). */

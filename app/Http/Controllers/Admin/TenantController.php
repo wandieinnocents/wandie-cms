@@ -9,12 +9,11 @@ use App\Models\PlatformSignup;
 use App\Models\Tenant;
 use App\Services\Platform\DomainManager;
 use App\Services\Platform\PlanLimits;
+use App\Services\Platform\SignupService;
 use App\Services\Platform\TenantBackups;
-use App\Services\Platform\TenantManager;
 use App\Services\Provisioning\TenantProvisioner;
 use App\Services\Tenancy\TenantContext;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Platform console: list, provision, suspend and delete tenants.
@@ -34,6 +33,7 @@ class TenantController extends Controller
                 $term = '%'.$request->string('q').'%';
                 $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('id', 'like', $term));
             })
+            ->when(in_array($request->query('status'), [Tenant::STATUS_ACTIVE, Tenant::STATUS_SUSPENDED], true), fn ($query) => $query->where('status', $request->query('status')))
             ->latest()
             ->paginate(25)
             ->withQueryString();
@@ -42,6 +42,11 @@ class TenantController extends Controller
             'tenants' => $tenants,
             // Sign-ups whose background set-up failed or whose email did not go out.
             'troubledSignups' => PlatformSignup::whereIn('status', ['failed', 'email_failed'])->latest()->take(10)->get(),
+            'counts' => [
+                'all' => Tenant::count(),
+                Tenant::STATUS_ACTIVE => Tenant::where('status', Tenant::STATUS_ACTIVE)->count(),
+                Tenant::STATUS_SUSPENDED => Tenant::where('status', Tenant::STATUS_SUSPENDED)->count(),
+            ],
             'baseDomain' => $this->context->baseDomain(),
         ]);
     }
@@ -50,34 +55,20 @@ class TenantController extends Controller
     {
         return view('platform.tenants.create', [
             'baseDomain' => $this->context->baseDomain(),
-            'plans' => config('plans.plans'),
-            'defaultPlan' => config('plans.default'),
         ]);
     }
 
-    public function store(StoreTenantRequest $request, TenantManager $manager)
+    /**
+     * Records the request; nothing is created until a platform admin approves it on
+     * the Sign-up requests page (every new site is approved, to keep spam off).
+     */
+    public function store(StoreTenantRequest $request, SignupService $signups)
     {
-        try {
-            $result = $manager->provision($request->validated());
-        } catch (ValidationException $e) {
-            return back()->withInput()->withErrors($e->errors());
-        }
+        $signup = $signups->requestByAdmin($request->validated(), $request->user('platform'), PlatformSignup::SOURCE_CONSOLE, $request->ip());
 
-        $domainNote = match (true) {
-            $result['domain'] !== null => 'The custom domain is waiting for DNS verification (see Domains).',
-            $result['domain_error'] !== null => 'The custom domain was not added: '.$result['domain_error'],
-            default => null,
-        };
-
-        // The generated password is shown exactly once (and emailed when asked).
         return redirect()
-            ->route('platform.tenants.show', $result['tenant'])
-            ->with('status', $domainNote)
-            ->with('credentials', [
-                'email' => $result['admin_email'],
-                'password' => $result['admin_password'],
-                'emailed' => $result['emailed'],
-            ]);
+            ->route('platform.signups.index', ['status' => PlatformSignup::AWAITING_APPROVAL])
+            ->with('status', "The request for {$signup->name} is waiting for approval. The site is created once it is approved.");
     }
 
     public function show(Tenant $tenant)

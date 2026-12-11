@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\BackEnd\Payments;
 
 use App\Http\Controllers\Controller;
-use App\Models\CustomerPayment;
+use App\Services\Payments\FlutterwavePaymentService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-use KingFlamez\Rave\Facades\Rave as Flutterwave;
 
+/**
+ * Payments > Make a payment (Flutterwave). The logic is in FlutterwavePaymentService,
+ * shared with /api/v1/admin/payments.
+ */
 class PaymentsController extends Controller
 {
+    public function __construct(private FlutterwavePaymentService $payments) {}
+
     public function create()
     {
         return view('backend.pages_backend.payments.create');
@@ -18,88 +21,34 @@ class PaymentsController extends Controller
 
     public function store(Request $request)
     {
+        $data = $request->validate(FlutterwavePaymentService::rules());
+        $started = $this->payments->start($data, $request->user());
 
-        // dd($request->all());
-        // This generates a payment reference
-        $reference = Flutterwave::generateReference();
-
-        // Enter the details of the payment
-        $data = [
-            // 'payment_options' => 'card,banktransfer,mobilemoney',
-            'payment_options' => 'mobilemoneyuganda',
-            'amount' => $request->input('amount'),
-            'email' => request()->email,
-            'tx_ref' => $reference,
-            'currency' => 'UGX',
-            'redirect_url' => route('callback'),
-            'customer' => [
-
-                'email' => request()->email,
-                'name' => request()->name,
-            ],
-
-            'customizations' => [
-                'title' => 'Business Monitor',
-                'description' => 'Making payment from '.request()->first_name.' '.request()->first_name.' to '.'Business Monitor',
-            ],
-        ];
-
-        // save payment to flutterwave server
-        $payment = Flutterwave::initializePayment($data);
-        // dd($payment);
-
-        // store data to local db
-        $customer_payment = new CustomerPayment;
-        $customer_payment->customer_full_name = $request->input('name');
-        $customer_payment->customer_phone_number = $request->input('customer_phone_number');
-        $customer_payment->customer_email = $request->input('email');
-        $customer_payment->customer_amount = $request->input('amount');
-        $customer_payment->currency = $data['currency'];
-        $customer_payment->payment_options = $data['payment_options'];
-        $customer_payment->transaction_reference = $reference;
-        $customer_payment->transaction_reference = $reference;
-        $customer_payment->customer_phone_number = $request->input('phone');
-        $customer_payment->payment_status = $payment['status'];
-        $customer_payment->payment_type = $request->input('payment_type');
-        $customer_payment->customer_message = $request->input('customer_message');
-        $customer_payment->created_by = Auth::user()->id;
-        $customer_payment->updated_by = Auth::user()->id;
-        $customer_payment->save();
-
-        // dd($customer_payment);
-
-        if ($payment['status'] !== 'success') {
-            // notify something went wrong
-            return;
+        if (! $started['payment_url']) {
+            return back()->withInput()->with('error', 'The payment could not be started: '.$started['message']);
         }
 
-        return redirect($payment['data']['link']);
+        return redirect()->away($started['payment_url']);
     }
 
     /**
      * Flutterwave sends the payer back here (public route). Never trust the query
      * string: the transaction is verified with Flutterwave before anything is shown.
+     * Payments started through the API with a return_url go back to that address.
      */
-    public function callback()
+    public function callback(Request $request)
     {
-        $status = (string) request('status');
+        ['payment' => $payment, 'status' => $status] = $this->payments->handleCallback($request);
 
-        if ($status === 'successful') {
-            try {
-                $data = Flutterwave::verifyTransaction(Flutterwave::getTransactionIDFromCallback());
-            } catch (\Throwable $e) {
-                report($e);
-                $data = null;
-            }
-
-            $verified = ($data['status'] ?? null) === 'success' && ($data['data']['status'] ?? null) === 'successful';
-            Log::info('Rave callback', ['verified' => $verified, 'tx_ref' => $data['data']['tx_ref'] ?? null]);
-
-            return redirect('/')->with($verified ? 'success' : 'error', $verified
-                ? 'Thank you, your payment was received.'
-                : 'We could not confirm your payment. Please contact us.');
+        if ($url = $this->payments->afterPaymentUrl($payment, $status)) {
+            return redirect()->away($url);
         }
 
-        return redirect('/')->with('error', $status === 'cancelled' ? 'The payment was cancelled.' : 'The payment did not go through.');
+        return match ($status) {
+            FlutterwavePaymentService::PAID => redirect('/')->with('success', 'Thank you, your payment was received.'),
+            FlutterwavePaymentService::PENDING => redirect('/')->with('error', 'We could not confirm your payment. Please contact us.'),
+            FlutterwavePaymentService::CANCELLED => redirect('/')->with('error', 'The payment was cancelled.'),
+            default => redirect('/')->with('error', 'The payment did not go through.'),
+        };
     }
 }

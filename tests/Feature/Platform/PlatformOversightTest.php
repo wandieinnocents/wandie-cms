@@ -89,11 +89,19 @@ class PlatformOversightTest extends TenancyTestCase
 
         $subdomain = 'track'.random_int(1000, 9999);
         $signup = $this->api()->postJson($this->platform('signup'), ['name' => 'Tracked', 'subdomain' => $subdomain, 'email' => 'owner@example.com', 'terms' => true])
-            ->assertStatus(202)->assertJsonPath('data.status', 'pending')->json('data');
+            ->assertStatus(202)->assertJsonPath('data.status', 'awaiting_approval')->json('data');
 
         try {
-            Queue::assertPushed(ProvisionTenant::class, fn ($job) => $job->signupId !== null);
-            $this->api()->getJson($this->platform('signup/'.$signup['id']))->assertOk()->assertJsonPath('data.status', 'pending')->assertJsonMissingPath('data.error');
+            Queue::assertNotPushed(ProvisionTenant::class);
+            $this->api()->getJson($this->platform('signup/'.$signup['id']))->assertOk()->assertJsonPath('data.status', 'awaiting_approval')->assertJsonMissingPath('data.error');
+
+            // A platform admin approves it through the API: now the site is queued.
+            $writer = $this->platformAdmin()->createToken('test', ['tenants:write'])->plainTextToken;
+            $this->api($writer)->postJson($this->platform('signups/'.$signup['id'].'/approve'), ['plan' => 'business'])
+                ->assertStatus(202)->assertJsonPath('data.status', 'pending')->assertJsonPath('data.plan', 'business');
+            Queue::assertPushed(ProvisionTenant::class, fn ($job) => $job->signupId !== null && $job->plan === 'business');
+            $this->api($writer)->postJson($this->platform('signups/'.$signup['id'].'/approve'))->assertStatus(422); // already reviewed
+            $this->api()->getJson($this->platform('signup/'.$signup['id']))->assertOk()->assertJsonPath('data.status', 'pending');
             $this->api()->getJson($this->platform('signup/00000000-0000-0000-0000-000000000000'))->assertNotFound();
 
             // The background job gives up.

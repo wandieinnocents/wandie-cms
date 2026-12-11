@@ -1,7 +1,5 @@
-<ul class="nav nav-pills mb-3 flex-wrap">
+<nav class="pf-tabs mb-3" aria-label="Geography levels">
     @foreach ($types as $key => $t)
-        <li class="nav-item">
-            <a class="nav-link {{ $key === $type ? 'active bg-dark' : 'link-dark' }}" href="{{ route('platform.geography.index', $key) }}">{{ $t['label'] }}</a>
-        </li>
+        <a class="{{ $key === $type ? 'active' : '' }}" href="{{ route('platform.geography.index', $key) }}">{{ $t['label'] }}</a>
     @endforeach
-</ul>
+</nav>

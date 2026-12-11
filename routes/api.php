@@ -211,6 +211,7 @@ Route::middleware([
             Route::post('/products/import', [Admin\Inventory\ProductCsvController::class, 'import'])->name('products.import');
             Route::records('products', Admin\Inventory\ProductController::class);
             Route::records('stock-reconciliations', Admin\Inventory\StockReconciliationController::class);
+            Route::patch('/discount-categories/{id}/toggle', [Admin\Inventory\DiscountCategoryController::class, 'toggle'])->whereNumber('id')->name('discount-categories.toggle');
             Route::records('discount-categories', Admin\Inventory\DiscountCategoryController::class);
             Route::records('product-discounts', Admin\Inventory\ProductDiscountController::class);
             // Purchasing
@@ -221,6 +222,11 @@ Route::middleware([
             Route::records('orders', Admin\Sales\OrderController::class);
             Route::records('quotations', Admin\Sales\QuotationController::class);
             Route::records('payment-methods', Admin\Sales\PaymentMethodController::class);
+            // Payments collected through Flutterwave: start, list, show, check again (no edit or delete).
+            Route::get('/payments', [Admin\Sales\PaymentController::class, 'index'])->name('payments.index');
+            Route::post('/payments', [Admin\Sales\PaymentController::class, 'store'])->middleware('throttle:20,1')->name('payments.store');
+            Route::get('/payments/{id}', [Admin\Sales\PaymentController::class, 'show'])->whereNumber('id')->name('payments.show');
+            Route::post('/payments/{id}/verify', [Admin\Sales\PaymentController::class, 'verify'])->whereNumber('id')->middleware('throttle:30,1')->name('payments.verify');
             // Organisation
             Route::records('branches', Admin\Organisation\BranchController::class);
             Route::records('staff-positions', Admin\Organisation\StaffPositionController::class);
@@ -228,6 +234,7 @@ Route::middleware([
             Route::records('contact-inquiries', Admin\Engagement\ContactInquiryController::class);
             Route::records('volunteer-applications', Admin\Engagement\VolunteerApplicationController::class);
             // Projects
+            Route::get('/projects/dashboard', Admin\Projects\ProjectDashboardController::class)->name('projects.dashboard');
             Route::records('projects', Admin\Projects\ProjectController::class);
             Route::records('project-categories', Admin\Projects\ProjectCategoryController::class);
             Route::patch('/project-tasks/{id}/status', [Admin\Projects\ProjectTaskController::class, 'status'])->name('project-tasks.status');

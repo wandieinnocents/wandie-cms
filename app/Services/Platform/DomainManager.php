@@ -55,6 +55,29 @@ class DomainManager
         return $pending[$domain];
     }
 
+    /**
+     * Fails when a custom domain cannot be given to a site: badly formed, a platform
+     * address, already connected to a site, or another site is verifying it.
+     *
+     * @throws ValidationException (key: domain)
+     */
+    public function assertAvailable(string $domain, ?Tenant $except = null): string
+    {
+        $domain = $this->provisioner->normaliseDomain($domain);
+        $this->assertValid($domain);
+
+        try {
+            $this->provisioner->assertDomainAvailable($domain);
+        } catch (\InvalidArgumentException) {
+            throw ValidationException::withMessages(['domain' => "{$domain} is already connected to another site on the platform."]);
+        }
+        if ($this->pendingElsewhere($domain, $except)) {
+            throw ValidationException::withMessages(['domain' => "{$domain} has already been added to another site and is waiting for verification."]);
+        }
+
+        return $domain;
+    }
+
     /** The DNS record the client must add for a pending domain. */
     public function instructions(string $domain, string $token): array
     {
@@ -155,9 +178,9 @@ class DomainManager
         }
     }
 
-    private function pendingElsewhere(string $domain, Tenant $except): bool
+    private function pendingElsewhere(string $domain, ?Tenant $except): bool
     {
-        return Tenant::query()->where('id', '!=', $except->getTenantKey())->get()
+        return Tenant::query()->when($except, fn ($q) => $q->where('id', '!=', $except->getTenantKey()))->get()
             ->contains(fn (Tenant $t) => isset(($t->pending_domains ?? [])[$domain]));
     }
 }

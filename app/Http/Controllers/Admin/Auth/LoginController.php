@@ -34,7 +34,7 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('platform.tenants.index'));
+        return redirect()->intended(route('platform.dashboard'));
     }
 
     public function logout(Request $request)

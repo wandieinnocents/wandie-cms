@@ -3,11 +3,16 @@
 @section('title', ($row ? 'Edit ' : 'Add ').strtolower($config['singular']))
 
 @section('content')
-    <h1 class="h4 mb-3">{{ $row ? 'Edit' : 'Add' }} {{ strtolower($config['singular']) }}</h1>
+    <div class="pf-page-head">
+        <div>
+            <div class="pf-eyebrow">Geography · {{ $config['label'] }}</div>
+            <h1>{{ $row ? 'Edit' : 'Add' }} {{ strtolower($config['singular']) }}</h1>
+        </div>
+    </div>
 
     @include('platform.geography._tabs')
 
-    <div class="card shadow-sm">
+    <div class="card pf-card">
         <div class="card-body">
             <form method="POST" action="{{ $row ? route('platform.geography.update', [$type, $row->id]) : route('platform.geography.store', $type) }}">
                 @csrf
@@ -44,7 +49,7 @@
                 </div>
 
                 <div class="mt-4 d-flex gap-2">
-                    <button class="btn btn-dark">Save</button>
+                    <button class="btn btn-pf"><i data-feather="save"></i> Save</button>
                     <a href="{{ route('platform.geography.index', $type) }}" class="btn btn-link">Cancel</a>
                 </div>
             </form>

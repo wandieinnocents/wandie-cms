@@ -66,11 +66,11 @@ class UserRecordService extends AdminRecordService
         return [
             'first_name.required' => 'Please enter the first name',
             'username.required' => 'Please enter the user name',
-            'username.unique' => 'This username  is already taken!',
+            'username.unique' => 'This username is already used by another user on this site.',
             'pin.required' => 'Please enter the user pin',
-            'pin.unique' => 'This pin is already taken!',
+            'pin.unique' => 'This PIN is already used by another user on this site.',
             'email.required' => 'Please enter user email',
-            'email.unique' => 'This email is already taken!',
+            'email.unique' => 'A user with this email already exists on this site (including removed users).',
             'roles.required' => 'You forgot to assign roles to the user',
         ];
     }

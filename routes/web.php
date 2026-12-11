@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GeographyController;
 use App\Http\Controllers\Admin\SignupController;
+use App\Http\Controllers\Admin\SignupReviewController;
 use App\Http\Controllers\Admin\TenantBackupController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\TenantDomainController;
@@ -51,6 +52,11 @@ foreach (config('tenancy.central_domains') as $index => $domain) {
 
             Route::prefix('admin')->middleware(['auth:platform', 'platform.audit:console'])->group(function () {
                 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+                // Self-service sign-ups wait here for approval before their site is created.
+                Route::get('signups', [SignupReviewController::class, 'index'])->name('signups.index');
+                Route::post('signups/{signup}/approve', [SignupReviewController::class, 'approve'])->whereNumber('signup')->name('signups.approve');
+                Route::post('signups/{signup}/reject', [SignupReviewController::class, 'reject'])->whereNumber('signup')->name('signups.reject');
 
                 Route::resource('tenants', TenantController::class)
                     ->only(['index', 'create', 'store', 'show', 'destroy']);

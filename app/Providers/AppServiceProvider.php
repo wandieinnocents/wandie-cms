@@ -12,8 +12,11 @@ use App\Services\Website\About\MissionVisionService;
 use App\Services\Website\Configuration\WebsiteSettingsService;
 use App\Services\Website\Programs\ProgramService;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Dusk\DuskServiceProvider;
+use Stancl\Tenancy\Events\TenancyEnded;
+use Stancl\Tenancy\Events\TenancyInitialized;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -58,6 +61,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Paginator::useBootstrap();
+
+        // haruncpi/laravel-user-activity writes logins, lockouts and model changes to a
+        // `logs` table that only exists in tenant databases, so it runs only while a
+        // tenant is initialised (the platform console signs in on the central database).
+        config(['user-activity.activated' => false]);
+        Event::listen(TenancyInitialized::class, fn () => config(['user-activity.activated' => true]));
+        Event::listen(TenancyEnded::class, fn () => config(['user-activity.activated' => false]));
 
         // Content changes notify the tenant's front-end (only when it has a webhook URL).
         foreach (array_keys(ContentWebhookObserver::models()) as $model) {

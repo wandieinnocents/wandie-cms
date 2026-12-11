@@ -29,6 +29,7 @@ class AdminRegistry
         Sales\OrderRecordService::class,
         Sales\QuotationRecordService::class,
         Sales\PaymentMethodRecordService::class,
+        Sales\CustomerPaymentRecordService::class,
         // Organisation
         Organisation\BranchRecordService::class,
         Organisation\StaffPositionRecordService::class,

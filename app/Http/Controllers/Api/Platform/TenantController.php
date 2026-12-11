@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api\Platform;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Platform\TenantResource;
+use App\Models\PlatformSignup;
 use App\Models\Tenant;
 use App\Services\Api\ApiResponse;
+use App\Services\Platform\SignupService;
 use App\Services\Platform\TenantManager;
 use App\Services\Platform\TenantUsage;
 use App\Services\Provisioning\TenantProvisioner;
@@ -43,25 +45,15 @@ class TenantController extends Controller
     }
 
     /**
-     * Creates the site, its database and its Super Admin. The admin password is
-     * returned once, here (and emailed with send_credentials=true).
+     * Asks for a new site. Like every new site it waits for approval (POST
+     * /signups/{id}/approve); nothing is created yet. Answers 202 with the request.
      */
-    public function store(Request $request)
+    public function store(Request $request, SignupService $signups)
     {
         $data = $request->validate(TenantManager::provisionRules(), TenantManager::provisionMessages());
-        $result = $this->manager->provision($data);
+        $signup = $signups->requestByAdmin($data, $request->user(), PlatformSignup::SOURCE_API, $request->ip());
 
-        return ApiResponse::success([
-            'tenant' => (new TenantResource($result['tenant']->fresh('domains')))->withDetail()->resolve($request),
-            'admin' => [
-                'email' => $result['admin_email'],
-                'password' => $result['admin_password'],
-                'login_url' => $result['tenant']->url('/login'),
-                'emailed' => $result['emailed'],
-            ],
-            'custom_domain' => $result['domain'],
-            'custom_domain_error' => $result['domain_error'],
-        ], 'Site created.', 201);
+        return ApiResponse::success($signups->present($signup->fresh(), admin: true), 'The site is waiting for approval. It is created once a platform admin approves it.', 202);
     }
 
     public function show(Request $request, Tenant $tenant)

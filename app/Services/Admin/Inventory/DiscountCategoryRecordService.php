@@ -23,6 +23,9 @@ class DiscountCategoryRecordService extends AdminRecordService
 
     protected ?int $moduleId = 10;
 
+    /** PATCH {id}/toggle: the list's on/off switch. */
+    protected array $actions = ['create', 'edit', 'delete', 'toggle'];
+
     protected array $filters = ['active' => 'is_active'];
 
     protected array $search = ['name', 'slug'];

@@ -1,51 +1,98 @@
 @extends('platform.layout')
 
 @section('title', $tenant->name)
+@section('subtitle', 'Client site')
 
 @section('content')
+    @php
+        $usage = $tenant->usage ?? [];
+        $storageMb = isset($usage['storage_bytes']) ? $usage['storage_bytes'] / 1048576 : null;
+    @endphp
+
     @if ($credentials = session('credentials'))
-        <div class="alert alert-warning">
-            <strong>{{ ($credentials['reset'] ?? false) ? 'Password reset.' : 'Tenant created.' }}</strong>
-            @if ($credentials['emailed'] ?? false)
-                The sign-in details were also emailed to the admin.
-            @endif
-            Save these credentials now; the password is not shown again.<br>
-            Email: <code>{{ $credentials['email'] }}</code> · Password: <code>{{ $credentials['password'] }}</code>
+        <div class="alert alert-warning pf-alert">
+            <i data-feather="key"></i>
+            <div>
+                <strong>{{ ($credentials['reset'] ?? false) ? 'Password reset.' : 'Site created.' }}</strong>
+                @if ($credentials['emailed'] ?? false) The sign-in details were also emailed to the admin. @endif
+                @if ($credentials['password'] === null)
+                    The Super Admin signs in at <a href="{{ $tenant->url('/login') }}" target="_blank" rel="noopener">{{ $tenant->url('/login') }}</a> with <code class="user-select-all">{{ $credentials['email'] }}</code> and the password you chose.
+                @else
+                    Save these credentials now; the password is not shown again.<br>
+                    Email: <code class="user-select-all">{{ $credentials['email'] }}</code> · Password: <code class="user-select-all">{{ $credentials['password'] }}</code>
+                @endif
+            </div>
         </div>
     @endif
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 class="h4 mb-0">{{ $tenant->name }}
-            <span class="badge {{ $tenant->isActive() ? 'bg-success' : 'bg-secondary' }} align-middle">{{ ucfirst($tenant->status) }}</span>
-            <span class="badge bg-light text-dark border align-middle">{{ $tenant->planLabel() }}</span>
-        </h1>
-        <div class="d-flex gap-2">
-            @if ($tenant->url())
-                <a class="btn btn-sm btn-outline-secondary" href="{{ $tenant->url('/admin') }}" target="_blank" rel="noopener">Open admin</a>
-            @endif
-            @if ($tenant->isActive())
-                <form method="POST" action="{{ route('platform.tenants.impersonate', $tenant) }}">
-                    @csrf
-                    <button class="btn btn-sm btn-outline-primary" title="Opens the site's admin signed in as its Super Admin">Sign in as admin</button>
-                </form>
-                <form method="POST" action="{{ route('platform.tenants.suspend', $tenant) }}">
-                    @csrf
-                    <button class="btn btn-sm btn-outline-warning">Suspend</button>
-                </form>
-            @else
-                <form method="POST" action="{{ route('platform.tenants.activate', $tenant) }}">
-                    @csrf
-                    <button class="btn btn-sm btn-outline-success">Activate</button>
-                </form>
-            @endif
+    <div class="pf-hero">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="pf-site-mark">{{ mb_substr($tenant->name, 0, 1) }}</span>
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <h1>{{ $tenant->name }}</h1>
+                        @include('platform.partials.status_pill', ['status' => $tenant->status])
+                        @if ($isLegacy)<span class="pf-chip">Imported</span>@endif
+                    </div>
+                    <div class="small mt-1 opacity-75">
+                        {{ $tenant->id }} ·
+                        @if ($tenant->url())<a href="{{ $tenant->url() }}" target="_blank" rel="noopener">{{ $tenant->primaryDomain() }}</a> · @endif
+                        created {{ $tenant->created_at?->format('j M Y') }}
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                @if ($tenant->url())
+                    <a class="btn btn-light btn-sm" href="{{ $tenant->url('/admin') }}" target="_blank" rel="noopener"><i data-feather="external-link"></i> Open admin</a>
+                @endif
+                @if ($tenant->isActive())
+                    <form method="POST" action="{{ route('platform.tenants.impersonate', $tenant) }}">
+                        @csrf
+                        <button class="btn btn-outline-light btn-sm" title="Opens the site's admin signed in as its Super Admin"><i data-feather="log-in"></i> Sign in as admin</button>
+                    </form>
+                    <form method="POST" action="{{ route('platform.tenants.suspend', $tenant) }}" data-confirm="Suspend {{ $tenant->name }}? Its website, admin and API stop answering until you activate it.">
+                        @csrf
+                        <button class="btn btn-outline-light btn-sm"><i data-feather="pause-circle"></i> Suspend</button>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('platform.tenants.activate', $tenant) }}">
+                        @csrf
+                        <button class="btn btn-light btn-sm"><i data-feather="play-circle"></i> Activate</button>
+                    </form>
+                @endif
+            </div>
         </div>
     </div>
 
+    <div class="row g-3 mb-4">
+        @foreach ([
+            ['Users', $usage['users'] ?? '—', 'users', null],
+            ['Storage', $storageMb !== null ? number_format($storageMb, 1).' MB' : '—', 'hard-drive', null],
+            ['Content records', $usage['content_records'] ?? '—', 'file-text', null],
+            ['Shop orders', $usage['orders'] ?? '—', 'shopping-cart', null],
+            ['API tokens', $usage['api_tokens'] ?? '—', 'key', null],
+        ] as [$label, $value, $icon, $pct])
+            <div class="col-sm-6 col-lg-4 col-xxl">
+                <div class="usage-tile">
+                    <div class="usage-icon" aria-hidden="true"><i data-feather="{{ $icon }}"></i></div>
+                    <div class="flex-grow-1">
+                        <div class="usage-value">{{ $value }}</div>
+                        <div class="usage-label">{{ $label }}</div>
+                        @if ($pct !== null)
+                            <div class="pf-meter" title="{{ $pct }}% of the plan"><span class="{{ $pct >= 80 ? 'high' : '' }}" style="width: {{ $pct }}%"></span></div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @endforeach
+    </div>
+
     <div class="row g-4">
-        <div class="col-lg-7">
-            {{-- Details --}}
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white fw-semibold">Site</div>
+        <div class="col-xl-7">
+            {{-- Settings --}}
+            <div class="card pf-card mb-4">
+                <div class="card-header"><span><i data-feather="sliders" class="me-1"></i> Site settings</span></div>
                 <div class="card-body">
                     <form method="POST" action="{{ route('platform.tenants.settings', $tenant) }}">
                         @csrf
@@ -54,15 +101,6 @@
                             <div class="col-md-6">
                                 <label class="form-label" for="name">Site name</label>
                                 <input id="name" name="name" class="form-control" value="{{ old('name', $tenant->name) }}" required maxlength="120">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label" for="plan">Plan</label>
-                                <select id="plan" name="plan" class="form-select">
-                                    <option value="">Default ({{ $plans[config('plans.default')]['label'] ?? config('plans.default') }})</option>
-                                    @foreach ($plans as $key => $plan)
-                                        <option value="{{ $key }}" @selected(old('plan', $tenant->plan) === $key)>{{ $plan['label'] }}</option>
-                                    @endforeach
-                                </select>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" for="contact_email">Contact email</label>
@@ -79,7 +117,7 @@
                                 <div class="form-text">Receives a signed POST whenever content changes, so the front-end can refresh. Leave empty for none.</div>
                             </div>
                         </div>
-                        <button class="btn btn-dark btn-sm mt-3">Save</button>
+                        <button class="btn btn-pf mt-3"><i data-feather="save"></i> Save changes</button>
                     </form>
 
                     @if ($tenant->webhook_url)
@@ -89,7 +127,7 @@
                                 <code class="user-select-all">{{ $tenant->webhook_secret }}</code></div>
                             <div class="d-flex gap-2">
                                 <form method="POST" action="{{ route('platform.tenants.webhook.test', $tenant) }}">@csrf<button class="btn btn-sm btn-outline-secondary">Send test webhook</button></form>
-                                <form method="POST" action="{{ route('platform.tenants.webhook.rotate', $tenant) }}" onsubmit="return confirm('The front-end must be updated with the new secret. Continue?')">@csrf<button class="btn btn-sm btn-outline-secondary">New secret</button></form>
+                                <form method="POST" action="{{ route('platform.tenants.webhook.rotate', $tenant) }}" data-confirm="The front-end must be updated with the new secret. Continue?">@csrf<button class="btn btn-sm btn-outline-secondary">New secret</button></form>
                             </div>
                         </div>
                     @endif
@@ -97,113 +135,138 @@
             </div>
 
             {{-- Domains --}}
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white fw-semibold">Domains</div>
+            <div class="card pf-card mb-4">
+                <div class="card-header"><span><i data-feather="link" class="me-1"></i> Domains</span>
+                </div>
                 <div class="card-body">
-                    <p class="small text-muted">The CMS (admin and API) answers on these addresses. A client's separate front-end does not need to be listed here.</p>
-                    <ul class="list-group mb-3">
-                        @foreach ($tenant->domains as $d)
-                            <li class="list-group-item d-flex justify-content-between align-items-center">
-                                <span>@include('platform.tenants._domain', ['domain' => $d->domain])
-                                    @if ($loop->first) <span class="badge bg-light text-dark border">primary</span> @endif
-                                    @unless (str_contains($d->domain, '.')) <span class="badge bg-light text-dark border">subdomain</span> @endunless
-                                </span>
+                    <p class="small text-muted">The CMS (website, admin and API) answers on these addresses. A client's separate front-end does not need to be listed here.</p>
+                    @foreach ($tenant->domains as $d)
+                        <div class="pf-list-item">
+                            <div>
+                                <p class="pf-list-title">@include('platform.tenants._domain', ['domain' => $d->domain])</p>
+                                <p class="pf-list-meta">
+                                    {{ str_contains($d->domain, '.') ? 'Custom domain' : 'Platform subdomain' }}{{ $loop->first ? ' · primary' : '' }}
+                                </p>
+                            </div>
+                            <span class="d-flex gap-2 align-items-center">
+                                <span class="pf-pill success">Live</span>
                                 @if ($tenant->domains->count() > 1)
-                                    <form method="POST" action="{{ route('platform.tenants.domains.destroy', [$tenant, $d->domain]) }}" onsubmit="return confirm('Remove {{ $d->domain }}?')">
+                                    <form method="POST" action="{{ route('platform.tenants.domains.destroy', [$tenant, $d->domain]) }}" data-confirm="Remove {{ $d->domain }}?">
                                         @csrf @method('DELETE')
                                         <button class="btn btn-sm btn-link text-danger p-0">Remove</button>
                                     </form>
                                 @endif
-                            </li>
-                        @endforeach
-                        @foreach ($pending as $domain => $record)
-                            <li class="list-group-item">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span>{{ $domain }} <span class="badge bg-warning text-dark">waiting for DNS</span></span>
-                                    <span class="d-flex gap-2">
-                                        <form method="POST" action="{{ route('platform.tenants.domains.verify', [$tenant, $domain]) }}">@csrf<button class="btn btn-sm btn-outline-success">Verify</button></form>
-                                        <form method="POST" action="{{ route('platform.tenants.domains.destroy', [$tenant, $domain]) }}">@csrf @method('DELETE')<button class="btn btn-sm btn-link text-danger p-0">Cancel</button></form>
-                                    </span>
+                            </span>
+                        </div>
+                    @endforeach
+                    @foreach ($pending as $domain => $record)
+                        <div class="pf-list-item d-block">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="pf-list-title">{{ $domain }}</p>
+                                    <p class="pf-list-meta">Waiting for the client's DNS records</p>
                                 </div>
-                                <div class="small mt-2">
-                                    The client adds these DNS records at their domain registrar:
-                                    <table class="table table-sm table-bordered mt-1 mb-0 small">
-                                        <tr><th>Type</th><th>Name</th><th>Value</th></tr>
-                                        <tr><td>TXT</td><td><code>{{ $record['name'] }}</code></td><td><code class="user-select-all">{{ $record['value'] }}</code></td></tr>
-                                        <tr><td>{{ $record['target'] && filter_var($record['target'], FILTER_VALIDATE_IP) ? 'A' : 'CNAME' }}</td><td><code>{{ $domain }}</code></td>
-                                            <td><code>{{ $record['target'] ?: 'your server (set PLATFORM_DNS_TARGET)' }}</code></td></tr>
-                                    </table>
-                                </div>
-                            </li>
-                        @endforeach
-                    </ul>
-                    <form method="POST" action="{{ route('platform.tenants.domains.store', $tenant) }}" class="d-flex gap-2">
+                                <span class="d-flex gap-2 align-items-center">
+                                    <span class="pf-pill warning">Waiting for DNS</span>
+                                    <form method="POST" action="{{ route('platform.tenants.domains.verify', [$tenant, $domain]) }}">@csrf<button class="btn btn-sm btn-teal">Verify</button></form>
+                                    <form method="POST" action="{{ route('platform.tenants.domains.destroy', [$tenant, $domain]) }}">@csrf @method('DELETE')<button class="btn btn-sm btn-link text-danger p-0">Cancel</button></form>
+                                </span>
+                            </div>
+                            <div class="table-responsive mt-2">
+                                <table class="table table-sm table-bordered small mb-0">
+                                    <tr class="table-light"><th>Type</th><th>Name</th><th>Value</th></tr>
+                                    <tr><td>TXT</td><td><code>{{ $record['name'] }}</code></td><td><code class="user-select-all">{{ $record['value'] }}</code></td></tr>
+                                    <tr><td>{{ $record['target'] && filter_var($record['target'], FILTER_VALIDATE_IP) ? 'A' : 'CNAME' }}</td><td><code>{{ $domain }}</code></td>
+                                        <td><code>{{ $record['target'] ?: 'your server (set PLATFORM_DNS_TARGET)' }}</code></td></tr>
+                                </table>
+                            </div>
+                        </div>
+                    @endforeach
+                    <form method="POST" action="{{ route('platform.tenants.domains.store', $tenant) }}" class="d-flex gap-2 mt-3">
                         @csrf
-                        <input name="domain" class="form-control form-control-sm" placeholder="cms.client.com" required>
-                        <button class="btn btn-sm btn-dark text-nowrap">Add domain</button>
+                        <input name="domain" class="form-control" placeholder="www.client.com" required>
+                        <button class="btn btn-pf text-nowrap"><i data-feather="plus"></i> Add domain</button>
                     </form>
-                    @php($maxDomains = $limits->limit('custom_domains', $tenant))
-                    @if ($maxDomains !== null)
-                        <div class="form-text">The {{ $tenant->planLabel() }} plan allows {{ $maxDomains }} custom domain(s).</div>
-                    @endif
+                </div>
+            </div>
+
+            {{-- Activity --}}
+            <div class="card pf-card mb-4">
+                <div class="card-header"><span><i data-feather="activity" class="me-1"></i> Recent activity</span><span class="small text-muted fw-normal">Console, platform API and sign-up</span></div>
+                <div class="table-responsive">
+                    <table class="table pf-table">
+                        <thead><tr><th>When</th><th>Action</th><th>By</th><th>Via</th></tr></thead>
+                        <tbody>
+                        @forelse ($activity as $log)
+                            <tr>
+                                <td class="text-nowrap">{{ $log->created_at?->format('j M Y H:i') }}</td>
+                                <td>
+                                    {{ \Illuminate\Support\Str::headline(str_replace('.', ' ', $log->action)) }}
+                                    @if ($log->details)<div class="pf-site-id">{{ collect($log->details)->map(fn ($v, $k) => "$k: ".(is_scalar($v) ? $v : json_encode($v)))->implode(', ') }}</div>@endif
+                                </td>
+                                <td>{{ $log->actor }}</td>
+                                <td><span class="pf-chip">{{ $log->via }}</span></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="text-center text-muted py-4">Nothing recorded yet.</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
 
-        <div class="col-lg-5">
-            {{-- Facts and usage --}}
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white fw-semibold">Details</div>
+        <div class="col-xl-5">
+            {{-- Details --}}
+            <div class="card pf-card mb-4">
+                <div class="card-header"><span><i data-feather="info" class="me-1"></i> Details</span></div>
                 <div class="card-body">
-                    @php($usage = $tenant->usage ?? [])
-                    @php($plan = $limits->plan($tenant) ?? [])
-                    <dl class="row mb-0 small">
-                        <dt class="col-5">Tenant id</dt><dd class="col-7"><code>{{ $tenant->id }}</code></dd>
-                        <dt class="col-5">Database</dt><dd class="col-7"><code>{{ $tenant->database()->getName() }}</code>
-                            @if ($isLegacy) <span class="badge bg-info text-dark">imported</span> @endif</dd>
-                        <dt class="col-5">Created</dt><dd class="col-7">{{ $tenant->created_at }}</dd>
-                        <dt class="col-5">Users</dt><dd class="col-7">{{ $usage['users'] ?? '—' }} / {{ $plan['users'] ?? '∞' }}</dd>
-                        <dt class="col-5">Storage</dt><dd class="col-7">{{ isset($usage['storage_bytes']) ? number_format($usage['storage_bytes'] / 1048576, 1).' MB' : '—' }} / {{ isset($plan['storage_mb']) ? number_format($plan['storage_mb']).' MB' : '∞' }}</dd>
-                        <dt class="col-5">Content records</dt><dd class="col-7">{{ $usage['content_records'] ?? '—' }}</dd>
-                        <dt class="col-5">Orders</dt><dd class="col-7">{{ $usage['orders'] ?? '—' }}</dd>
-                        <dt class="col-5">API tokens</dt><dd class="col-7">{{ $usage['api_tokens'] ?? '—' }}</dd>
-                        <dt class="col-5">Last content change</dt><dd class="col-7">{{ $usage['last_content_change_at'] ?? '—' }}</dd>
+                    <dl class="pf-facts">
+                        <dt>Site id</dt><dd><code>{{ $tenant->id }}</code></dd>
+                        <dt>Database</dt><dd><code>{{ $tenant->database()->getName() }}</code></dd>
+                        <dt>Created</dt><dd>{{ $tenant->created_at?->format('j M Y, H:i') }}</dd>
+                        <dt>Contact</dt><dd>{{ $tenant->contact_email ?: '—' }}</dd>
+                        <dt>Front-end</dt><dd>{{ $tenant->frontend_url ?: '—' }}</dd>
+                        <dt>Last content change</dt><dd>{{ isset($usage['last_content_change_at']) ? \Illuminate\Support\Carbon::parse($usage['last_content_change_at'])->diffForHumans() : '—' }}</dd>
                     </dl>
-                    <div class="form-text">Usage updated {{ isset($usage['collected_at']) ? \Illuminate\Support\Carbon::parse($usage['collected_at'])->diffForHumans() : 'never' }} (hourly, <code>tenants:usage</code>).</div>
+                    <div class="form-text mt-3">Usage updated {{ isset($usage['collected_at']) ? \Illuminate\Support\Carbon::parse($usage['collected_at'])->diffForHumans() : 'never' }} (hourly, <code>tenants:usage</code>).</div>
                 </div>
             </div>
 
             {{-- Support --}}
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white fw-semibold">Reset admin password</div>
+            <div class="card pf-card mb-4">
+                <div class="card-header"><span><i data-feather="lock" class="me-1"></i> Reset an admin password</span></div>
                 <div class="card-body">
-                    <form method="POST" action="{{ route('platform.tenants.reset_password', $tenant) }}">
+                    <form method="POST" action="{{ route('platform.tenants.reset_password', $tenant) }}" data-confirm="Give this user a new password? Their current password and API tokens stop working.">
                         @csrf
-                        <input name="email" type="email" class="form-control form-control-sm mb-2" placeholder="User email (empty: the site's first Super Admin)">
-                        <div class="form-check mb-2">
+                        <input name="email" type="email" class="form-control mb-2" placeholder="User email (empty: the site's first Super Admin)">
+                        <div class="form-check mb-3">
                             <input class="form-check-input" type="checkbox" name="send_email" value="1" id="send_email" checked>
                             <label class="form-check-label small" for="send_email">Email the new password to the user</label>
                         </div>
-                        <button class="btn btn-sm btn-outline-dark" onclick="return confirm('Give this user a new password? Their current password and API tokens stop working.')">Reset password</button>
+                        <button class="btn btn-outline-secondary"><i data-feather="refresh-cw"></i> Reset password</button>
                     </form>
                 </div>
             </div>
 
             {{-- Backups --}}
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
-                    Backups
-                    <form method="POST" action="{{ route('platform.tenants.backups.store', $tenant) }}">@csrf<button class="btn btn-sm btn-outline-dark">Back up now</button></form>
+            <div class="card pf-card mb-4">
+                <div class="card-header">
+                    <span><i data-feather="database" class="me-1"></i> Backups</span>
+                    <form method="POST" action="{{ route('platform.tenants.backups.store', $tenant) }}">@csrf<button class="btn btn-sm btn-pf">Back up now</button></form>
                 </div>
                 <div class="card-body">
                     <p class="small text-muted">Database and uploaded files. Daily at 02:00; the newest {{ config('platform.backups.keep') }} are kept.</p>
                     @forelse ($backups as $backup)
-                        <div class="d-flex justify-content-between align-items-center border-top py-2 small">
-                            <span>{{ \Illuminate\Support\Carbon::createFromTimestamp($backup['created_at'])->format('Y-m-d H:i') }} · {{ number_format($backup['size'] / 1048576, 1) }} MB</span>
+                        <div class="pf-list-item">
+                            <div>
+                                <p class="pf-list-title">{{ \Illuminate\Support\Carbon::createFromTimestamp($backup['created_at'])->format('j M Y, H:i') }}</p>
+                                <p class="pf-list-meta">{{ number_format($backup['size'] / 1048576, 1) }} MB</p>
+                            </div>
                             <span class="d-flex gap-2 align-items-center">
-                                <a href="{{ route('platform.tenants.backups.download', [$tenant, $backup['name']]) }}">Download</a>
+                                <a href="{{ route('platform.tenants.backups.download', [$tenant, $backup['name']]) }}" class="btn btn-sm btn-outline-secondary"><i data-feather="download"></i></a>
                                 <details>
-                                    <summary class="text-danger" style="cursor:pointer">Restore</summary>
+                                    <summary class="text-danger small" style="cursor:pointer">Restore</summary>
                                     <form method="POST" action="{{ route('platform.tenants.backups.restore', [$tenant, $backup['name']]) }}" class="mt-2">
                                         @csrf
                                         <input name="confirm_id" class="form-control form-control-sm mb-1" placeholder="Type {{ $tenant->id }}" required>
@@ -213,51 +276,30 @@
                             </span>
                         </div>
                     @empty
-                        <p class="small mb-0">No backups yet.</p>
+                        <div class="pf-empty"><i data-feather="database"></i><p class="mb-0">No backups yet.</p></div>
                     @endforelse
                 </div>
             </div>
-        </div>
-    </div>
 
-    <div class="card border-danger">
-        <div class="card-body">
-            <h2 class="h6 text-danger">Delete tenant</h2>
-            <p class="small text-muted mb-2">
-                @if ($isLegacy)
-                    Removes the tenant and its domains. The imported database <code>{{ $tenant->database()->getName() }}</code> is kept.
-                @else
-                    Permanently deletes the tenant <strong>and its database</strong>. This cannot be undone.
-                @endif
-            </p>
-            <form method="POST" action="{{ route('platform.tenants.destroy', $tenant) }}" class="d-flex gap-2">
-                @csrf
-                @method('DELETE')
-                <input name="confirm_id" class="form-control form-control-sm" style="max-width: 16rem" placeholder="Type {{ $tenant->id }} to confirm" required>
-                <button class="btn btn-sm btn-danger">Delete</button>
-            </form>
-        </div>
-    </div>
-
-    <div class="card shadow-sm mt-3">
-        <div class="card-header bg-white"><strong>Recent activity</strong> <span class="text-muted small">(console, platform API and sign-up)</span></div>
-        <div class="table-responsive">
-            <table class="table table-sm mb-0 small">
-                <thead class="table-light"><tr><th>When</th><th>Action</th><th>By</th><th>Via</th><th>Details</th></tr></thead>
-                <tbody>
-                @forelse ($activity as $log)
-                    <tr>
-                        <td class="text-nowrap">{{ $log->created_at?->format('Y-m-d H:i') }}</td>
-                        <td>{{ $log->action }}</td>
-                        <td>{{ $log->actor }}</td>
-                        <td>{{ $log->via }}</td>
-                        <td>{{ $log->details ? collect($log->details)->map(fn ($v, $k) => "$k: $v")->implode(', ') : '' }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="text-center text-muted py-3">Nothing recorded yet.</td></tr>
-                @endforelse
-                </tbody>
-            </table>
+            {{-- Danger zone --}}
+            <div class="card pf-card border-danger">
+                <div class="card-header text-danger"><span><i data-feather="alert-octagon" class="me-1"></i> Delete site</span></div>
+                <div class="card-body">
+                    <p class="small text-muted mb-2">
+                        @if ($isLegacy)
+                            Removes the site and its domains. The imported database <code>{{ $tenant->database()->getName() }}</code> is kept.
+                        @else
+                            Permanently deletes the site <strong>and its database</strong>. This cannot be undone.
+                        @endif
+                    </p>
+                    <form method="POST" action="{{ route('platform.tenants.destroy', $tenant) }}" class="d-flex gap-2">
+                        @csrf
+                        @method('DELETE')
+                        <input name="confirm_id" class="form-control" placeholder="Type {{ $tenant->id }} to confirm" required>
+                        <button class="btn btn-danger">Delete</button>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 @endsection

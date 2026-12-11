@@ -57,7 +57,7 @@ A token never allows more than the user's permissions; abilities narrow it furth
 | `{module}:read` / `{module}:write` | one content or back-office module, e.g. `blogs:write`, `products:read` |
 | `admin:read` / `admin:write` | the whole back office (`/api/v1/admin`) |
 | `settings:read` / `settings:write` | website settings, contact information, footer, background, mission & vision |
-| `reports:read` | stock reports |
+| `reports:read` | stock reports and the projects analytics dashboard |
 
 An unknown ability is refused with 422.
 
@@ -173,6 +173,7 @@ Every back-office module has the same endpoints:
 | PATCH | `/api/v1/admin/{module}/{id}/restore` | the restore permission |
 | DELETE | `/api/v1/admin/{module}/{id}/force-delete` | the force-delete permission. Only trashed records; 409 while other records use it |
 | POST | `/api/v1/admin/{module}/{id}/duplicate` | the admin copy button's permission (modules that have one). 201 with the copy |
+| PATCH | `/api/v1/admin/{module}/{id}/toggle` | `{perm}-edit`. Flips `is_active`, like the switch on the admin list (modules whose `actions` include `toggle`: `discount-categories`) |
 
 `GET /api/v1/admin/modules` lists, per module, the actions it offers (`actions`) and whether it has a trash (`trash`).
 
@@ -180,12 +181,12 @@ The token needs the ability `{module}:read` / `{module}:write`, or `admin:read` 
 
 | Section | Modules | Notes |
 |---|---|---|
-| Inventory | `brands`, `units`, `parent-product-categories`, `product-categories`, `product-sub-categories`, `products`, `stock-reconciliations`, `discount-categories`, `product-discounts` | products: `?filter[stock]=low\|out`; reconciliations: create and delete only. `product-discounts`: a record is a product with a discount; create takes `product_id`, delete takes the discount off; `?filter[status]=running\|scheduled\|ended` |
+| Inventory | `brands`, `units`, `parent-product-categories`, `product-categories`, `product-sub-categories`, `products`, `stock-reconciliations`, `discount-categories`, `product-discounts` | products: `?filter[stock]=low\|out`; reconciliations: create and delete only. `discount-categories`: `PATCH {id}/toggle` switches one on or off. `product-discounts`: a record is a product with a discount; create takes `product_id`, delete takes the discount off; `?filter[status]=running\|scheduled\|ended` |
 | Purchasing | `suppliers`, `purchases` | |
-| Sales | `clients`, `orders`, `quotations`, `payment-methods` | orders and quotations: status and notes only (edit, delete) |
+| Sales | `clients`, `orders`, `quotations`, `payment-methods`, `payments` | orders and quotations: status and notes only (edit, delete). `payments`: Flutterwave payments, see [Payments](#payments-flutterwave) |
 | Organisation | `branches`, `staff-positions` | |
 | Engagement | `contact-inquiries`, `volunteer-applications` | status and notes only |
-| Projects | `projects`, `project-categories`, `project-tasks`, `project-task-categories`, `project-expenses`, `project-expense-categories`, `project-payment-deposits`, `project-statuses`, `project-staff-payment-budgets`, `project-staff-payments` | projects: `?filter[mine]=1` = the user's projects. Statuses: one name per type, a status in use cannot be deleted (409) |
+| Projects | `projects` (analytics: `GET /api/v1/admin/projects/dashboard`), `project-categories`, `project-tasks`, `project-task-categories`, `project-expenses`, `project-expense-categories`, `project-payment-deposits`, `project-statuses`, `project-staff-payment-budgets`, `project-staff-payments` | projects: `?filter[mine]=1` = the user's projects. Statuses: one name per type, a status in use cannot be deleted (409) |
 | Website configuration | `seo` | SEO details of one page: create with `target` = `"<type>:<id>"` (e.g. `blog:12`); one record per page; `og_image` as a file |
 | Administration | `users`, `roles` | users: `password` + `confirm-password`, `pin`, `roles` (names); adding one counts against the plan's user limit. Only a Super Admin may give or change the Super Admin role; you cannot delete yourself or the last Super Admin. Roles: `permission` = ids or names; a role still given to users cannot be deleted (409) |
 
@@ -197,6 +198,8 @@ Other back-office endpoints:
 | GET | `/api/v1/admin/dashboard` | The admin dashboard's cards, charts and lists, built from the modules this user can reach |
 | GET | `/api/v1/admin/module-switches` | Activate Modules: every sidebar item and whether it is on. Admins only, ability `settings:read` |
 | PUT/PATCH | `/api/v1/admin/module-switches` | PUT `{modules: [keys]}` = exactly these on; PATCH `{on: [], off: []}` changes only those. Ability `settings:write` |
+| GET | `/api/v1/admin/projects/dashboard` | The Projects analytics dashboard as JSON: `overview`, `tasks`, `finance`, `distribution`, `trends` (12 months), `project_managers`, `staff`, `lists`. Permission `projects-dashboard`; ability `projects:read`, `reports:read` or `admin:read` |
+| PATCH | `/api/v1/admin/discount-categories/{id}/toggle` | Switch a discount category on or off. `discount-category-edit` |
 | PATCH | `/api/v1/admin/project-tasks/{id}/status` | `status_id`: move a task on the board (a terminal status marks it completed). `project-task-edit` |
 | GET | `/api/v1/admin/products/export` | Every product as CSV (the import template). `product-create` |
 | POST | `/api/v1/admin/products/import` | `csv_file` (multipart): creates or updates products and variants; answers the counts and notes. `product-create` |
@@ -208,7 +211,55 @@ Other back-office endpoints:
 | GET | `/api/v1/admin/reports/stock` | Stock reports this user may see (ability `reports:read` or `admin:read`) |
 | GET | `/api/v1/admin/reports/stock/{report}` | `sheet`, `movements`, `valuation`, `by-branch`, `expiry`, `running-low`, `out-of-stock`. Filters as on the Stores screens: `parent_category_id`, `category_id`, `brand_id`, `branch_id`, `product_id`, `date_from`, `date_to` |
 
-Logic: `app/Services/Admin/<Section>/<Module>RecordService.php` (extends `AdminRecordService`). Settings: `app/Services/Admin/Configuration/SettingsService.php`; hero sections: `PageHeroService::saveHero()`. The admin screens call the same code. Where the admin already had a service (e.g. `ProductService`), the API calls it, so both save records the same way.
+### Payments (Flutterwave)
+Payments taken through Flutterwave (the admin's **Payments > Make a payment** screen). Only a **Super Admin** or **Admin** may use them, as on the admin screen. Ability `payments:read` / `payments:write` (or `admin:read` / `admin:write`).
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/v1/admin/payments` | List. `?filter[status]=pending\|paid\|failed\|cancelled`, `?filter[type]=`, `?filter[created_by]=`, `?search=` (name, email, phone, reference), `?sort=-customer_amount` |
+| GET | `/api/v1/admin/payments/{id}` | One payment |
+| POST | `/api/v1/admin/payments` | Start a payment: `name`, `email`, `amount` (UGX), `phone?`, `payment_type?`, `customer_message?`, `return_url?`. 201 with `payment` and `payment_url`. 502 when Flutterwave refuses (the attempt is saved with status `failed`, in `errors.payment`). Throttled to 20 a minute |
+| POST | `/api/v1/admin/payments/{id}/verify` | Ask Flutterwave for the payment's state again (by its reference) and save it. 502 when Flutterwave cannot be reached |
+
+```http
+POST /api/v1/admin/payments
+Authorization: Bearer 3|Qm9…
+Content-Type: application/json
+
+{ "name": "Jane Doe", "email": "jane@example.com", "phone": "0772000000", "amount": 50000,
+  "payment_type": "Membership", "return_url": "https://app.acme.com/payments/done" }
+```
+`201 Created`
+```json
+{
+  "success": true,
+  "status_code": 201,
+  "message": "Payment started.",
+  "data": {
+    "payment": {
+      "id": 12, "reference": "flw_1765…", "transaction_id": null, "status": "pending",
+      "amount": 50000, "currency": "UGX", "payment_options": "mobilemoneyuganda", "payment_type": "Membership",
+      "customer": { "name": "Jane Doe", "email": "jane@example.com", "phone": "0772000000" },
+      "message": null, "return_url": "https://app.acme.com/payments/done", "verified_at": null,
+      "created_by": 1, "created_at": "…", "updated_at": "…"
+    },
+    "payment_url": "https://checkout.flutterwave.com/v3/hosted/pay/…",
+    "redirect": "https://checkout.flutterwave.com/v3/hosted/pay/…"
+  }
+}
+```
+
+Flow:
+1. Send the payer to `payment_url`.
+2. Flutterwave brings them back to the site (`/admin/rave/callback`). The site confirms the transaction with Flutterwave. It never trusts the query string: the reference, the full amount and the currency must match.
+3. With `return_url`, the payer is sent on to `return_url?reference=<reference>&payment=paid|pending|failed|cancelled`. Without it, they land on the website's home page with a message, as before. `return_url` must be on the site's `frontend_url` or one of its domains (422 otherwise).
+4. Read the payment (`GET /payments/{id}`) or call `POST /payments/{id}/verify` to get the confirmed status. Do not rely on the `payment` value in the return address.
+
+`status`: `pending` (sent to Flutterwave), `paid` (confirmed; `transaction_id` and `verified_at` are set, and it never changes again), `failed`, `cancelled`. Payments are never edited or deleted through the API.
+
+Shop orders paid online (Pesapal) use the public shop endpoints above (`POST /shop/orders`, `GET /shop/orders/{number}`, `POST /shop/orders/{number}/pay`). The provider's return and notification addresses (`/payments/{gateway}/return`, `/payments/{gateway}/ipn`) are called by the provider, not by API clients.
+
+Logic: `app/Services/Admin/<Section>/<Module>RecordService.php` (extends `AdminRecordService`). Settings: `app/Services/Admin/Configuration/SettingsService.php`; hero sections: `PageHeroService::saveHero()`. Projects dashboard: `app/Services/Admin/Projects/ProjectDashboardService.php`. Flutterwave payments: `app/Services/Payments/FlutterwavePaymentService.php` (with `Admin/Sales/CustomerPaymentRecordService.php`). The admin screens call the same code. Where the admin already had a service (e.g. `ProductService`), the API calls it, so both save records the same way.
 
 The legacy JWT endpoints (`/api/v1/login`, `/register`, `/profile`, `/branches`) have been removed. Use Sanctum tokens.
 
@@ -235,6 +286,7 @@ Every v1 response uses `App\Services\Api\ApiResponse`:
 | 409 | A record still used by others cannot be deleted for good |
 | 422 | Validation failed |
 | 429 | Rate limit (`api` limiter: 60 per minute per tenant+user, or per tenant+IP) |
+| 502 | The payment provider (Flutterwave, Pesapal) refused or could not be reached |
 
 ### Naming and format
 - Paths: plural kebab nouns (`/api/v1/blog-posts`, `/api/v1/blog-posts/{slug}`).
@@ -264,18 +316,20 @@ POST https://wandiecms.com/api/platform/v1/auth/token
 | Method | Path | Ability | Description |
 |---|---|---|---|
 | GET | `/signup/check?subdomain=` | — (public) | Is the address free? Only when `SIGNUP_ENABLED=true` (else 404) |
-| POST | `/signup` | — (public) | `name`, `subdomain`, `email`, `terms`. 202 with `data.id`: the site is created by a queued job and the details are emailed. Throttled 3 per 10 minutes |
-| GET | `/signup/{id}` | — (public) | Progress: `pending`, `ready` (with `login_url`), `email_failed` (site made, email not sent) or `failed` |
+| POST | `/signup` | — (public) | `name`, `subdomain`, `email`, `terms`. 202 with `data.id` and status `awaiting_approval`: **nothing is created until a platform admin approves it** (platform admins are emailed). The address is held meanwhile. Throttled 3 per 10 minutes |
+| GET | `/signup/{id}` | — (public) | Progress and a `message` for the person: `awaiting_approval`, `rejected`, `pending` (approved, being created), `ready` (with `login_url`), `email_failed` (site made, email not sent) or `failed` |
 | POST | `/auth/token` | — | Issue a token (throttled 10/min) |
 | DELETE | `/auth/token` | any | Revoke the current token |
 | GET | `/me` | any | The platform admin and this token's abilities |
 | GET | `/auth/tokens` | any | This admin's tokens (no secrets); `current` marks the one in use |
 | DELETE | `/auth/tokens/{id}` | any | Revoke one of your own tokens, e.g. a leaked one |
 | GET | `/audit` | audit:read | Activity log. `?filter[tenant]`, `filter[action]` (starts with), `filter[via]=console\|api\|system`, `filter[user]`, `filter[from]`, `filter[to]`, `per_page` ≤ 200 |
-| GET | `/signups` | tenants:read | Self-service sign-ups with status and error. `?filter[status]=pending\|ready\|email_failed\|failed`, `?search` |
+| GET | `/signups` | tenants:read | Self-service sign-ups with status, error, plan and review (`reviewed_by`, `reviewed_at`, `review_note`). `?filter[status]=awaiting_approval\|rejected\|pending\|ready\|email_failed\|failed`, `?search` |
+| POST | `/signups/{id}/approve` | tenants:write | `plan?` (default `SIGNUP_PLAN`), `note?`. 202: the site is created in the background and the sign-in details emailed. 422 when already reviewed or the address was taken meanwhile |
+| POST | `/signups/{id}/reject` | tenants:write | `reason?` (emailed to the person), `notify?` (default true; false for obvious spam). Frees the address. 422 when already reviewed |
 | GET | `/plans` | tenants:read | Plans and their limits |
 | GET | `/tenants` | tenants:read | `?search=` (id or name), `?filter[status]=active\|suspended`, `?filter[plan]=`, `?per_page` ≤ 100 |
-| POST | `/tenants` | tenants:write | `name`, `subdomain`, `admin_email`, `plan?`, `custom_domain?`, `send_credentials?`. Creates the database and Super Admin; **the admin password is returned once** in `data.admin.password` |
+| POST | `/tenants` | tenants:write | Requests a site: `name`, `subdomain`, `admin_email`, `admin_name?` (default "Site Administrator"), `admin_password?` (8+ characters with letters and numbers; generated and emailed when omitted), `custom_domain?`, `send_credentials?`. **Nothing is created yet**: answers 202 with the request, which waits for approval like every new site (`POST /signups/{id}/approve`). The site, its database and its only user, the Super Admin, are then created in the background. 422 when the subdomain or custom domain is already on the platform or requested |
 | GET | `/tenants/{id}` | tenants:read | Domains, pending domains with their DNS record, webhook secret, plan limits, usage |
 | PUT/PATCH | `/tenants/{id}` | tenants:write | `name`, `plan`, `contact_email`, `frontend_url`, `webhook_url`; fields left out keep their value |
 | POST | `/tenants/{id}/suspend` · `/activate` | tenants:write | Suspended sites answer 403 on the website, admin and API |

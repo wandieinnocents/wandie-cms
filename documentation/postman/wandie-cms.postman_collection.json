@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "Wandie CMS API",
-        "description": "Every endpoint of the Wandie CMS platform, generated from the code by `php artisan api:postman`.\n\nThere are two APIs:\n- **Platform API** (folder 0): on the central domain, for platform admins. Creates and manages sites, domains, backups and the shared geography.\n- **Site API** (folders 1-4): on each site's own host (`https://<site>.wandiecms.com/api/v1` or its custom domain). The site is identified from the host, so the same requests work for every site: only `base_url` changes.\n\n**Quick start**\n1. Import `wandie-cms.local.postman_environment.json` (or the production one) and select it.\n2. Site API: set `base_url`, `email` and `password` (a user of that site), then run **1. Account → Get a token**. The token is saved in `token`.\n3. Platform API: set `platform_url`, `platform_email` and `platform_password`, then run **0. Platform → Account → Get a platform token**.\n4. **Create** requests save the new id (e.g. `blogs_id`), so Show, Update, Delete, Restore… act on the record you just made.\n\n**Responses** always use one envelope: `{ success, status_code, message, data, meta?, errors? }`. Lists put paging in `meta.pagination`; 422 responses list problems per field in `errors`. A collection-level test checks the envelope on every response.\n\n**Lists** accept `page`, `per_page` (max 100), `sort` (`-column` for descending), `search` and `filter[name]` (see the unticked query parameters).\n\n**Token abilities** limit what a token may do (`*`, `content:read`, `content:write`, `admin:read`, `admin:write`, `settings:read`, `settings:write`, `reports:read`, …). See **Get a token**.\n\n**Status codes**: 401 no / wrong token (a token only works on the site, or platform, that issued it) · 403 site suspended, missing ability or permission, plan limit · 404 unknown site, record or switched-off module · 405 action not offered · 409 still in use · 422 validation · 429 rate limit.\n\nFull guide: `documentation/WANDIE_CMS_API_GUIDE.md`.",
+        "description": "Every endpoint of the Wandie CMS platform, generated from the code by `php artisan api:postman`.\r\n\r\nThere are two APIs:\r\n- **Platform API** (folder 0): on the central domain, for platform admins. Creates and manages sites, domains, backups and the shared geography.\r\n- **Site API** (folders 1-4): on each site's own host (`https://<site>.wandiecms.com/api/v1` or its custom domain). The site is identified from the host, so the same requests work for every site: only `base_url` changes.\r\n\r\n**Quick start**\r\n1. Import `wandie-cms.local.postman_environment.json` (or the production one) and select it.\r\n2. Site API: set `base_url`, `email` and `password` (a user of that site), then run **1. Account → Get a token**. The token is saved in `token`.\r\n3. Platform API: set `platform_url`, `platform_email` and `platform_password`, then run **0. Platform → Account → Get a platform token**.\r\n4. **Create** requests save the new id (e.g. `blogs_id`), so Show, Update, Delete, Restore… act on the record you just made.\r\n\r\n**Responses** always use one envelope: `{ success, status_code, message, data, meta?, errors? }`. Lists put paging in `meta.pagination`; 422 responses list problems per field in `errors`. A collection-level test checks the envelope on every response.\r\n\r\n**Lists** accept `page`, `per_page` (max 100), `sort` (`-column` for descending), `search` and `filter[name]` (see the unticked query parameters).\r\n\r\n**Token abilities** limit what a token may do (`*`, `content:read`, `content:write`, `admin:read`, `admin:write`, `settings:read`, `settings:write`, `reports:read`, …). See **Get a token**.\n\n**Status codes**: 401 no / wrong token (a token only works on the site, or platform, that issued it) · 403 site suspended, missing ability or permission, plan limit · 404 unknown site, record or switched-off module · 405 action not offered · 409 still in use · 422 validation · 429 rate limit.\n\nFull guide: `documentation/WANDIE_CMS_API_GUIDE.md`.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -348,6 +348,10 @@
             "value": "1"
         },
         {
+            "key": "admin_payments_id",
+            "value": "1"
+        },
+        {
             "key": "admin_branches_id",
             "value": "1"
         },
@@ -660,7 +664,7 @@
                                         }
                                     }
                                 },
-                                "description": "202: the site is created in the background and the sign-in details are emailed to `email`. Rate limited to 3 per 10 minutes per visitor.\n\nSaves `data.id` in `signup_id` to follow it below.\n\n**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `name` | yes | string | required, string, max:120 |\n| `subdomain` | yes | string | required, string, min:3, max:50, regex:/^[a-z0-9]+(-[a-z0-9]+)*$/ |\n| `email` | yes | email | required, email, max:190 |\n| `terms` |  | boolean | accepted |",
+                                "description": "202 with status `awaiting_approval`: nothing is created until a platform admin approves the request (**Approve a sign-up** below); then the site is created in the background and the sign-in details are emailed to `email`. Rate limited to 3 per 10 minutes per visitor.\n\nSaves `data.id` in `signup_id` to follow it below.\n\n**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `name` | yes | string | required, string, max:120 |\n| `subdomain` | yes | string | required, string, min:3, max:50, regex:/^[a-z0-9]+(-[a-z0-9]+)*$/ |\n| `email` | yes | email | required, email, max:190 |\n| `terms` |  | boolean | accepted |",
                                 "auth": {
                                     "type": "noauth"
                                 }
@@ -707,7 +711,7 @@
                                         }
                                     ]
                                 },
-                                "description": "`status`: pending, ready (with `login_url`), email_failed (site made, email not sent: the platform team sends new details) or failed.\n\nPoll every few seconds after signing up.",
+                                "description": "`status`: awaiting_approval, rejected, pending (approved, being created), ready (with `login_url`), email_failed (site made, email not sent: the platform team sends new details) or failed. `message` is a sentence for the person.\n\nPoll every minute or so while it is awaiting approval.",
                                 "auth": {
                                     "type": "noauth"
                                 }
@@ -822,7 +826,7 @@
                             }
                         },
                         {
-                            "name": "Create a site",
+                            "name": "Request a site",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -846,14 +850,14 @@
                                 },
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"name\": \"Acme Ltd\",\n    \"subdomain\": \"acme\",\n    \"admin_email\": \"admin@acme.com\",\n    \"plan\": \"unlimited\",\n    \"custom_domain\": null,\n    \"send_credentials\": false\n}",
+                                    "raw": "{\n    \"name\": \"Acme Ltd\",\n    \"subdomain\": \"acme\",\n    \"admin_name\": \"Site Administrator\",\n    \"admin_email\": \"admin@acme.com\",\n    \"admin_password\": \"Choose-a-strong-1\",\n    \"custom_domain\": null,\n    \"send_credentials\": false\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
                                         }
                                     }
                                 },
-                                "description": "Creates the site, its database and its Super Admin (takes up to a minute).\n\nThe admin password is returned **once**, in `data.admin.password` (and emailed with `send_credentials=true`). A `custom_domain` waits for DNS verification: `data.custom_domain.dns_record` is the TXT record to create.\n\n**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `name` | yes | string | required, string, max:120 |\n| `subdomain` | yes | string | required, string, max:50, regex:/^[a-z0-9]+(-[a-z0-9]+)*$/ |\n| `admin_email` | yes | email | required, email, max:190 |\n| `custom_domain` |  | string | nullable, string, max:190, regex:/^(?!-)[a-z0-9.-]+\\.[a-z]{2,}$/i |\n| `plan` |  | string | nullable, in:starter,business,unlimited |\n| `send_credentials` |  | boolean | nullable, boolean |"
+                                "description": "**Nothing is created yet**: like every new site, it waits for approval (202). Approve it with *Sign-up requests → Approve*; the site, its database and its only user, the Super Admin, are then created in the background.\n\nWithout `admin_password` one is generated and emailed. A `custom_domain` is added once the site exists, waiting for DNS. 422 when the subdomain or custom domain is already on the platform or requested.\n\n**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `name` | yes | string | required, string, max:120 |\n| `subdomain` | yes | string | required, string, max:50, regex:/^[a-z0-9]+(-[a-z0-9]+)*$/ |\n| `admin_name` |  | string | nullable, string, max:120 |\n| `admin_email` | yes | email | required, email, max:190 |\n| `admin_password` |  | string | nullable, string, password |\n| `custom_domain` |  | string | nullable, string, max:190, regex:/^(?!-)[a-z0-9.-]+\\.[a-z]{2,}$/i |\n| `plan` |  | string | nullable, in:starter,business,unlimited |\n| `send_credentials` |  | boolean | nullable, boolean |"
                             },
                             "event": [
                                 {
@@ -861,10 +865,10 @@
                                     "script": {
                                         "type": "text/javascript",
                                         "exec": [
-                                            "pm.test('status 201', () => pm.response.to.have.status(201));",
-                                            "if (pm.response.code === 201) {",
+                                            "pm.test('status 202', () => pm.response.to.have.status(202));",
+                                            "if (pm.response.code === 202) {",
                                             "    const body = pm.response.json();",
-                                            "    pm.collectionVariables.set('tenant_id', String(body.data.tenant.id));",
+                                            "    pm.collectionVariables.set('signup_id', String(body.data.id));",
                                             "}"
                                         ]
                                     }
@@ -1492,7 +1496,7 @@
                                         },
                                         {
                                             "key": "filter[to]",
-                                            "value": "2026-12-10",
+                                            "value": "2026-12-11",
                                             "disabled": true
                                         },
                                         {
@@ -1527,9 +1531,9 @@
                                     "query": [
                                         {
                                             "key": "filter[status]",
-                                            "value": "failed",
+                                            "value": "awaiting_approval",
                                             "disabled": true,
-                                            "description": "pending, ready, email_failed or failed"
+                                            "description": "awaiting_approval, rejected, pending, ready, email_failed or failed"
                                         },
                                         {
                                             "key": "search",
@@ -1539,7 +1543,93 @@
                                         }
                                     ]
                                 },
-                                "description": "Self-service sign-ups with their error, newest first. Ability `tenants:read`."
+                                "description": "Self-service sign-ups with their error and review, newest first. Ability `tenants:read`."
+                            }
+                        },
+                        {
+                            "name": "Approve a sign-up",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{platform_url}}/signups/:id/approve",
+                                    "host": [
+                                        "{{platform_url}}"
+                                    ],
+                                    "path": [
+                                        "signups",
+                                        ":id",
+                                        "approve"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "id",
+                                            "value": "{{signup_id}}"
+                                        }
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"plan\": \"starter\",\n    \"note\": \"Checked by phone\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "description": "Creates the site in the background (database, admin) and emails the sign-in details. `plan` defaults to `SIGNUP_PLAN`.\n\n422 when the sign-up was already reviewed or its address was taken meanwhile. Ability `tenants:write`."
+                            }
+                        },
+                        {
+                            "name": "Reject a sign-up",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{platform_url}}/signups/:id/reject",
+                                    "host": [
+                                        "{{platform_url}}"
+                                    ],
+                                    "path": [
+                                        "signups",
+                                        ":id",
+                                        "reject"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "id",
+                                            "value": "{{signup_id}}"
+                                        }
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"reason\": \"We could not verify your organisation.\",\n    \"notify\": true\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "description": "Nothing is created and the address becomes free again. `reason` is emailed to the person unless `notify` is false (e.g. obvious spam).\n\n422 when already reviewed. Ability `tenants:write`."
                             }
                         }
                     ]
@@ -4434,7 +4524,7 @@
                                                 },
                                                 {
                                                     "key": "published_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
@@ -4579,7 +4669,7 @@
                                                 },
                                                 {
                                                     "key": "published_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
@@ -5869,14 +5959,14 @@
                                                 },
                                                 {
                                                     "key": "start_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "end_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:start_date"
@@ -6028,14 +6118,14 @@
                                                 },
                                                 {
                                                     "key": "start_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "end_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:start_date"
@@ -6894,21 +6984,21 @@
                                                 },
                                                 {
                                                     "key": "activities[0][activity_date]",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "start_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "end_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:start_date"
@@ -7081,21 +7171,21 @@
                                                 },
                                                 {
                                                     "key": "activities[0][activity_date]",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "start_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "end_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:start_date"
@@ -8939,14 +9029,14 @@
                                                 },
                                                 {
                                                     "key": "start_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": false,
                                                     "description": "required|date"
                                                 },
                                                 {
                                                     "key": "end_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:start_at"
@@ -9077,14 +9167,14 @@
                                                 },
                                                 {
                                                     "key": "start_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "required|date"
                                                 },
                                                 {
                                                     "key": "end_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:start_at"
@@ -14803,14 +14893,14 @@
                                                 },
                                                 {
                                                     "key": "starts_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "ends_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:starts_at"
@@ -14920,14 +15010,14 @@
                                                 },
                                                 {
                                                     "key": "starts_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "ends_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:starts_at"
@@ -15654,14 +15744,14 @@
                                                 },
                                                 {
                                                     "key": "starts_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "ends_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:starts_at"
@@ -15785,14 +15875,14 @@
                                                 },
                                                 {
                                                     "key": "starts_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "ends_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:starts_at"
@@ -16491,14 +16581,14 @@
                                                 },
                                                 {
                                                     "key": "publish_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "expires_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:publish_at"
@@ -16608,14 +16698,14 @@
                                                 },
                                                 {
                                                     "key": "publish_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "expires_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:publish_at"
@@ -21207,7 +21297,7 @@
                         },
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"customer\": {\n        \"name\": \"Sample name\",\n        \"company\": \"Sample company\",\n        \"phone\": \"+256700000000\",\n        \"email\": \"jane@example.com\",\n        \"type\": \"Sample type\",\n        \"location\": \"Sample location\",\n        \"budget\": \"Sample budget\",\n        \"start\": \"2026-12-10\",\n        \"notes\": \"Sample notes\"\n    }\n}",
+                            "raw": "{\n    \"customer\": {\n        \"name\": \"Sample name\",\n        \"company\": \"Sample company\",\n        \"phone\": \"+256700000000\",\n        \"email\": \"jane@example.com\",\n        \"type\": \"Sample type\",\n        \"location\": \"Sample location\",\n        \"budget\": \"Sample budget\",\n        \"start\": \"2026-12-11\",\n        \"notes\": \"Sample notes\"\n    }\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -22665,7 +22755,7 @@
                                                 },
                                                 {
                                                     "key": "brand_register_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable"
@@ -22762,7 +22852,7 @@
                                                 },
                                                 {
                                                     "key": "brand_register_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable"
@@ -24699,14 +24789,14 @@
                                                 },
                                                 {
                                                     "key": "product_created_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": false,
                                                     "description": "required"
                                                 },
                                                 {
                                                     "key": "product_expiry_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable"
@@ -24762,14 +24852,14 @@
                                                 },
                                                 {
                                                     "key": "discount_starts_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "discount_ends_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:discount_starts_at"
@@ -24936,14 +25026,14 @@
                                                 },
                                                 {
                                                     "key": "product_created_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "required"
                                                 },
                                                 {
                                                     "key": "product_expiry_date",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable"
@@ -24999,14 +25089,14 @@
                                                 },
                                                 {
                                                     "key": "discount_starts_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "discount_ends_at",
-                                                    "value": "2026-12-10",
+                                                    "value": "2026-12-11",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:discount_starts_at"
@@ -25408,7 +25498,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"product_id\": 1,\n    \"adjusted_stock\": 1,\n    \"variant_id\": 1,\n    \"adjustment_type\": 1,\n    \"system_stock\": 1,\n    \"physical_stock\": 1,\n    \"variance\": 1,\n    \"adjustment_reason\": \"Sample adjustment reason\",\n    \"reconciliation_notes\": \"Sample reconciliation notes\",\n    \"reconciliation_date\": \"2026-12-10\"\n}",
+                                            "raw": "{\n    \"product_id\": 1,\n    \"adjusted_stock\": 1,\n    \"variant_id\": 1,\n    \"adjustment_type\": 1,\n    \"system_stock\": 1,\n    \"physical_stock\": 1,\n    \"variance\": 1,\n    \"adjustment_reason\": \"Sample adjustment reason\",\n    \"reconciliation_notes\": \"Sample reconciliation notes\",\n    \"reconciliation_date\": \"2026-12-11\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -25673,6 +25763,37 @@
                                     }
                                 },
                                 {
+                                    "name": "Switch on / off (discount-categories)",
+                                    "request": {
+                                        "method": "PATCH",
+                                        "header": [
+                                            {
+                                                "key": "Accept",
+                                                "value": "application/json"
+                                            }
+                                        ],
+                                        "url": {
+                                            "raw": "{{base_url}}/admin/discount-categories/:id/toggle",
+                                            "host": [
+                                                "{{base_url}}"
+                                            ],
+                                            "path": [
+                                                "admin",
+                                                "discount-categories",
+                                                ":id",
+                                                "toggle"
+                                            ],
+                                            "variable": [
+                                                {
+                                                    "key": "id",
+                                                    "value": "{{admin_discount_categories_id}}"
+                                                }
+                                            ]
+                                        },
+                                        "description": "Token ability `discount-categories:write` or `admin:write`, plus the user's permission. Needs the edit permission. Flips `is_active`, like the switch on the admin list."
+                                    }
+                                },
+                                {
                                     "name": "Duplicate (discount-categories)",
                                     "request": {
                                         "method": "POST",
@@ -25925,7 +26046,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"product_id\": 1,\n    \"discount_category_id\": 1,\n    \"discount_type\": \"percent\",\n    \"discount_value\": 1,\n    \"discount_starts_at\": \"2026-12-10\",\n    \"discount_ends_at\": \"2026-12-10\"\n}",
+                                            "raw": "{\n    \"product_id\": 1,\n    \"discount_category_id\": 1,\n    \"discount_type\": \"percent\",\n    \"discount_value\": 1,\n    \"discount_starts_at\": \"2026-12-11\",\n    \"discount_ends_at\": \"2026-12-11\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -25983,7 +26104,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"product_id\": 1,\n    \"discount_category_id\": 1,\n    \"discount_type\": \"percent\",\n    \"discount_value\": 1,\n    \"discount_starts_at\": \"2026-12-10\",\n    \"discount_ends_at\": \"2026-12-10\"\n}",
+                                            "raw": "{\n    \"product_id\": 1,\n    \"discount_category_id\": 1,\n    \"discount_type\": \"percent\",\n    \"discount_value\": 1,\n    \"discount_starts_at\": \"2026-12-11\",\n    \"discount_ends_at\": \"2026-12-11\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -26566,7 +26687,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"supplier_id\": 1,\n    \"branch_id\": 1,\n    \"purchase_date\": \"2026-12-10\",\n    \"product_id\": [\n        1\n    ],\n    \"quantity\": [\n        1\n    ],\n    \"price\": [\n        1\n    ],\n    \"discount_type\": \"fixed\",\n    \"purchase_discount\": 1,\n    \"paid_amount\": 1\n}",
+                                            "raw": "{\n    \"supplier_id\": 1,\n    \"branch_id\": 1,\n    \"purchase_date\": \"2026-12-11\",\n    \"product_id\": [\n        1\n    ],\n    \"quantity\": [\n        1\n    ],\n    \"price\": [\n        1\n    ],\n    \"discount_type\": \"fixed\",\n    \"purchase_discount\": 1,\n    \"paid_amount\": 1\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -26624,7 +26745,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"supplier_id\": 1,\n    \"branch_id\": 1,\n    \"purchase_date\": \"2026-12-10\",\n    \"product_id\": [\n        1\n    ],\n    \"quantity\": [\n        1\n    ],\n    \"price\": [\n        1\n    ],\n    \"discount_type\": \"fixed\",\n    \"purchase_discount\": 1,\n    \"paid_amount\": 1\n}",
+                                            "raw": "{\n    \"supplier_id\": 1,\n    \"branch_id\": 1,\n    \"purchase_date\": \"2026-12-11\",\n    \"product_id\": [\n        1\n    ],\n    \"quantity\": [\n        1\n    ],\n    \"price\": [\n        1\n    ],\n    \"discount_type\": \"fixed\",\n    \"purchase_discount\": 1,\n    \"paid_amount\": 1\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -27570,6 +27691,183 @@
                                             }
                                         }
                                     ]
+                                }
+                            ]
+                        },
+                        {
+                            "name": "Payments",
+                            "item": [
+                                {
+                                    "name": "List Payments",
+                                    "request": {
+                                        "method": "GET",
+                                        "header": [
+                                            {
+                                                "key": "Accept",
+                                                "value": "application/json"
+                                            }
+                                        ],
+                                        "url": {
+                                            "raw": "{{base_url}}/admin/payments",
+                                            "host": [
+                                                "{{base_url}}"
+                                            ],
+                                            "path": [
+                                                "admin",
+                                                "payments"
+                                            ],
+                                            "query": [
+                                                {
+                                                    "key": "page",
+                                                    "value": "1",
+                                                    "disabled": true
+                                                },
+                                                {
+                                                    "key": "per_page",
+                                                    "value": "20",
+                                                    "disabled": true,
+                                                    "description": "1-100"
+                                                },
+                                                {
+                                                    "key": "sort",
+                                                    "value": "-id",
+                                                    "disabled": true,
+                                                    "description": "One of: id, created_at, customer_amount. Prefix with - for descending."
+                                                },
+                                                {
+                                                    "key": "search",
+                                                    "value": "",
+                                                    "disabled": true
+                                                },
+                                                {
+                                                    "key": "filter[status]",
+                                                    "value": "",
+                                                    "disabled": true
+                                                },
+                                                {
+                                                    "key": "filter[type]",
+                                                    "value": "",
+                                                    "disabled": true
+                                                },
+                                                {
+                                                    "key": "filter[created_by]",
+                                                    "value": "",
+                                                    "disabled": true
+                                                }
+                                            ]
+                                        }
+                                    }
+                                },
+                                {
+                                    "name": "Show one (payments)",
+                                    "request": {
+                                        "method": "GET",
+                                        "header": [
+                                            {
+                                                "key": "Accept",
+                                                "value": "application/json"
+                                            }
+                                        ],
+                                        "url": {
+                                            "raw": "{{base_url}}/admin/payments/:id",
+                                            "host": [
+                                                "{{base_url}}"
+                                            ],
+                                            "path": [
+                                                "admin",
+                                                "payments",
+                                                ":id"
+                                            ],
+                                            "variable": [
+                                                {
+                                                    "key": "id",
+                                                    "value": "{{admin_payments_id}}"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                },
+                                {
+                                    "name": "Start a payment (Flutterwave)",
+                                    "request": {
+                                        "method": "POST",
+                                        "header": [
+                                            {
+                                                "key": "Accept",
+                                                "value": "application/json"
+                                            },
+                                            {
+                                                "key": "Content-Type",
+                                                "value": "application/json"
+                                            }
+                                        ],
+                                        "url": {
+                                            "raw": "{{base_url}}/admin/payments",
+                                            "host": [
+                                                "{{base_url}}"
+                                            ],
+                                            "path": [
+                                                "admin",
+                                                "payments"
+                                            ]
+                                        },
+                                        "body": {
+                                            "mode": "raw",
+                                            "raw": "{\n    \"name\": \"Sample name\",\n    \"email\": \"jane@example.com\",\n    \"phone\": \"+256700000000\",\n    \"amount\": 1,\n    \"payment_type\": \"Sample payment type\",\n    \"customer_message\": \"Sample customer message\",\n    \"return_url\": \"https://example.com\"\n}",
+                                            "options": {
+                                                "raw": {
+                                                    "language": "json"
+                                                }
+                                            }
+                                        },
+                                        "description": "Records the payment and asks Flutterwave for its payment page. Answers `payment` and `payment_url`: send the payer there.\n\nAfter paying, Flutterwave brings the payer back to the site, which confirms the payment with Flutterwave and, with `return_url` (on the site's `frontend_url` or one of its domains), sends them on to `return_url?reference=<reference>&payment=paid|pending|failed|cancelled`.\n\n502 when Flutterwave refuses (the attempt is still saved, status `failed`). Super Admin or Admin only; ability `payments:write` or `admin:write`. Saves the new id in `admin_payments_id`.\n\n**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `name` | yes | string | required, string, max:255 |\n| `email` | yes | email | required, email, max:255 |\n| `phone` |  | string | nullable, string, max:30 |\n| `amount` | yes | number | required, numeric, min:1, max:999999999 |\n| `payment_type` |  | string | nullable, string, max:255 |\n| `customer_message` |  | string | nullable, string, max:255 |\n| `return_url` |  | url | nullable, string, max:500, url |"
+                                    },
+                                    "event": [
+                                        {
+                                            "listen": "test",
+                                            "script": {
+                                                "type": "text/javascript",
+                                                "exec": [
+                                                    "pm.test('status 201', () => pm.response.to.have.status(201));",
+                                                    "if (pm.response.code === 201) {",
+                                                    "    const body = pm.response.json();",
+                                                    "    pm.collectionVariables.set('admin_payments_id', String(body.data.payment.id));",
+                                                    "}"
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "name": "Check a payment with Flutterwave",
+                                    "request": {
+                                        "method": "POST",
+                                        "header": [
+                                            {
+                                                "key": "Accept",
+                                                "value": "application/json"
+                                            }
+                                        ],
+                                        "url": {
+                                            "raw": "{{base_url}}/admin/payments/:id/verify",
+                                            "host": [
+                                                "{{base_url}}"
+                                            ],
+                                            "path": [
+                                                "admin",
+                                                "payments",
+                                                ":id",
+                                                "verify"
+                                            ],
+                                            "variable": [
+                                                {
+                                                    "key": "id",
+                                                    "value": "{{admin_payments_id}}"
+                                                }
+                                            ]
+                                        },
+                                        "description": "Asks Flutterwave for the payment's state (by its reference) and saves it. A payment is only marked `paid` when Flutterwave confirms the reference, the full amount and the currency.\n\n502 when Flutterwave cannot be reached. Ability `payments:write` or `admin:write`."
+                                    }
                                 }
                             ]
                         }
@@ -28828,7 +29126,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_name\": \"Sample project name\",\n    \"project_category_id\": 1,\n    \"client_id\": 1,\n    \"branch_id\": 1,\n    \"project_manager_id\": \"\",\n    \"project_staff_members\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-10\",\n    \"end_date\": \"2026-12-10\",\n    \"status_id\": 1,\n    \"description\": \"<p>Sample text.</p>\"\n}",
+                                            "raw": "{\n    \"project_name\": \"Sample project name\",\n    \"project_category_id\": 1,\n    \"client_id\": 1,\n    \"branch_id\": 1,\n    \"project_manager_id\": \"\",\n    \"project_staff_members\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-11\",\n    \"end_date\": \"2026-12-11\",\n    \"status_id\": 1,\n    \"description\": \"<p>Sample text.</p>\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -28886,7 +29184,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_name\": \"Sample project name\",\n    \"project_category_id\": 1,\n    \"client_id\": 1,\n    \"branch_id\": 1,\n    \"project_manager_id\": \"\",\n    \"project_staff_members\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-10\",\n    \"end_date\": \"2026-12-10\",\n    \"status_id\": 1,\n    \"description\": \"<p>Sample text.</p>\"\n}",
+                                            "raw": "{\n    \"project_name\": \"Sample project name\",\n    \"project_category_id\": 1,\n    \"client_id\": 1,\n    \"branch_id\": 1,\n    \"project_manager_id\": \"\",\n    \"project_staff_members\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-11\",\n    \"end_date\": \"2026-12-11\",\n    \"status_id\": 1,\n    \"description\": \"<p>Sample text.</p>\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -28924,6 +29222,30 @@
                                             ]
                                         },
                                         "description": "Token ability `projects:write` or `admin:write`, plus the user's permission.\n\nDeletes the record."
+                                    }
+                                },
+                                {
+                                    "name": "Projects analytics dashboard",
+                                    "request": {
+                                        "method": "GET",
+                                        "header": [
+                                            {
+                                                "key": "Accept",
+                                                "value": "application/json"
+                                            }
+                                        ],
+                                        "url": {
+                                            "raw": "{{base_url}}/admin/projects/dashboard",
+                                            "host": [
+                                                "{{base_url}}"
+                                            ],
+                                            "path": [
+                                                "admin",
+                                                "projects",
+                                                "dashboard"
+                                            ]
+                                        },
+                                        "description": "The Projects analytics dashboard: `overview`, `tasks`, `finance`, `distribution`, 12-month `trends`, `project_managers`, `staff` and short project `lists` (top performing, recent, upcoming deadlines, high risk, over budget, recent deposits).\n\nPermission `projects-dashboard`; ability `projects:read`, `reports:read` or `admin:read`."
                                     }
                                 }
                             ]
@@ -29307,7 +29629,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"project_task_category_id\": 1,\n    \"project_task_name\": \"Sample project task name\",\n    \"description\": \"<p>Sample text.</p>\",\n    \"assigned_to\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-10\",\n    \"due_date\": \"2026-12-10\",\n    \"status_id\": 1,\n    \"priority\": 1\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"project_task_category_id\": 1,\n    \"project_task_name\": \"Sample project task name\",\n    \"description\": \"<p>Sample text.</p>\",\n    \"assigned_to\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-11\",\n    \"due_date\": \"2026-12-11\",\n    \"status_id\": 1,\n    \"priority\": 1\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -29365,7 +29687,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"project_task_category_id\": 1,\n    \"project_task_name\": \"Sample project task name\",\n    \"description\": \"<p>Sample text.</p>\",\n    \"assigned_to\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-10\",\n    \"due_date\": \"2026-12-10\",\n    \"status_id\": 1,\n    \"priority\": 1\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"project_task_category_id\": 1,\n    \"project_task_name\": \"Sample project task name\",\n    \"description\": \"<p>Sample text.</p>\",\n    \"assigned_to\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-11\",\n    \"due_date\": \"2026-12-11\",\n    \"status_id\": 1,\n    \"priority\": 1\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -29820,7 +30142,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"project_expense_category_id\": 1,\n    \"project_expense_name\": \"Sample project expense name\",\n    \"expense_amount\": 1,\n    \"expense_date\": \"2026-12-10\",\n    \"description\": \"<p>Sample text.</p>\"\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"project_expense_category_id\": 1,\n    \"project_expense_name\": \"Sample project expense name\",\n    \"expense_amount\": 1,\n    \"expense_date\": \"2026-12-11\",\n    \"description\": \"<p>Sample text.</p>\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -29878,7 +30200,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"project_expense_category_id\": 1,\n    \"project_expense_name\": \"Sample project expense name\",\n    \"expense_amount\": 1,\n    \"expense_date\": \"2026-12-10\",\n    \"description\": \"<p>Sample text.</p>\"\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"project_expense_category_id\": 1,\n    \"project_expense_name\": \"Sample project expense name\",\n    \"expense_amount\": 1,\n    \"expense_date\": \"2026-12-11\",\n    \"description\": \"<p>Sample text.</p>\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -30284,7 +30606,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"deposit_amount\": 1,\n    \"payment_method\": \"Sample payment method\",\n    \"payment_date\": \"2026-12-10\",\n    \"received_by\": 1\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"deposit_amount\": 1,\n    \"payment_method\": \"Sample payment method\",\n    \"payment_date\": \"2026-12-11\",\n    \"received_by\": 1\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -30342,7 +30664,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"deposit_amount\": 1,\n    \"payment_method\": \"Sample payment method\",\n    \"payment_date\": \"2026-12-10\",\n    \"received_by\": 1\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"deposit_amount\": 1,\n    \"payment_method\": \"Sample payment method\",\n    \"payment_date\": \"2026-12-11\",\n    \"received_by\": 1\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -30957,7 +31279,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"staff_id\": 1,\n    \"amount_paid\": 1,\n    \"payment_date\": \"2026-12-10\",\n    \"notes\": \"Sample notes\"\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"staff_id\": 1,\n    \"amount_paid\": 1,\n    \"payment_date\": \"2026-12-11\",\n    \"notes\": \"Sample notes\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -31015,7 +31337,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"staff_id\": 1,\n    \"amount_paid\": 1,\n    \"payment_date\": \"2026-12-10\",\n    \"notes\": \"Sample notes\"\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"staff_id\": 1,\n    \"amount_paid\": 1,\n    \"payment_date\": \"2026-12-11\",\n    \"notes\": \"Sample notes\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -31701,7 +32023,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-10",
+                                            "value": "2026-12-11",
                                             "disabled": true
                                         }
                                     ]
@@ -31762,7 +32084,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-10",
+                                            "value": "2026-12-11",
                                             "disabled": true
                                         }
                                     ]
@@ -31823,7 +32145,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-10",
+                                            "value": "2026-12-11",
                                             "disabled": true
                                         }
                                     ]
@@ -31884,7 +32206,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-10",
+                                            "value": "2026-12-11",
                                             "disabled": true
                                         }
                                     ]
@@ -31945,7 +32267,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-10",
+                                            "value": "2026-12-11",
                                             "disabled": true
                                         }
                                     ]
@@ -32006,7 +32328,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-10",
+                                            "value": "2026-12-11",
                                             "disabled": true
                                         }
                                     ]
@@ -32067,7 +32389,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-10",
+                                            "value": "2026-12-11",
                                             "disabled": true
                                         }
                                     ]

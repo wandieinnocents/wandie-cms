@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Platform\AuthTokenController;
 use App\Http\Controllers\Api\Platform\GeographyController;
 use App\Http\Controllers\Api\Platform\PlanController;
 use App\Http\Controllers\Api\Platform\SignupController;
+use App\Http\Controllers\Api\Platform\SignupReviewController;
 use App\Http\Controllers\Api\Platform\TenantBackupController;
 use App\Http\Controllers\Api\Platform\TenantController;
 use App\Http\Controllers\Api\Platform\TenantDomainController;
@@ -52,6 +53,8 @@ Route::middleware(['auth:platform-api', 'platform.audit:api'])->group(function (
     });
 
     Route::middleware('platform.ability:tenants,write')->group(function () {
+        Route::post('/signups/{id}/approve', [SignupReviewController::class, 'approve'])->whereUuid('id')->name('signups.approve');
+        Route::post('/signups/{id}/reject', [SignupReviewController::class, 'reject'])->whereUuid('id')->name('signups.reject');
         Route::post('/tenants', [TenantController::class, 'store'])->middleware('throttle:10,1')->name('tenants.store');
         Route::match(['put', 'patch'], '/tenants/{tenant}', [TenantController::class, 'update'])->name('tenants.update');
         Route::delete('/tenants/{tenant}', [TenantController::class, 'destroy'])->name('tenants.destroy');

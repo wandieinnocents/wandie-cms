@@ -22,6 +22,8 @@ use Illuminate\Http\Request;
  *   DELETE /api/v1/admin/{module}/{id}   delete ({perm}-delete)
  *   GET    /api/v1/admin/{module}?status=trashed, PATCH {id}/restore, DELETE {id}/force-delete
  *          for modules with a trash (the admin screen's own permissions)
+ *   PATCH  /api/v1/admin/{module}/{id}/toggle  switch is_active on/off ({perm}-edit; modules
+ *          whose service lists "toggle" in $actions)
  */
 abstract class AdminApiController extends Controller
 {
@@ -86,6 +88,15 @@ abstract class AdminApiController extends Controller
         $service->remove($service->find($id), $request->user());
 
         return ApiResponse::success(null, 'Deleted.');
+    }
+
+    public function toggle(Request $request, string $id): JsonResponse
+    {
+        $service = $this->service();
+        $service->authorize($request->user(), 'toggle');
+        $record = $service->toggle($service->find($id), $request->user());
+
+        return ApiResponse::success($this->present($request, $service->refresh($record), $service), $record->is_active ? 'Switched on.' : 'Switched off.');
     }
 
     public function duplicate(Request $request, string $id): JsonResponse

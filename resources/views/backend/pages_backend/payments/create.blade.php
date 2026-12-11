@@ -44,6 +44,17 @@
 
                         @csrf
 
+                        @if (session('error') || $errors->any())
+                            <div class="alert alert-danger">
+                                @if (session('error'))
+                                    <div>{{ session('error') }}</div>
+                                @endif
+                                @foreach ($errors->all() as $message)
+                                    <div>{{ $message }}</div>
+                                @endforeach
+                            </div>
+                        @endif
+
 
                             <div class="row">
                                 <div class="col-12 col-md">

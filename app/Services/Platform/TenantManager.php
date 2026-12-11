@@ -4,13 +4,16 @@ namespace App\Services\Platform;
 
 use App\Jobs\SendContentWebhook;
 use App\Mail\TenantAdminCredentials;
+use App\Models\PlatformSignup;
 use App\Models\Tenant;
 use App\Services\Provisioning\TenantProvisioner;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Stancl\Tenancy\Database\Models\Domain;
 
 /**
  * Platform operations on a tenant that both the platform console
@@ -30,7 +33,10 @@ class TenantManager
         return [
             'name' => ['required', 'string', 'max:120'],
             'subdomain' => ['required', 'string', 'max:50', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/'],
+            'admin_name' => ['nullable', 'string', 'max:120'],
             'admin_email' => ['required', 'email', 'max:190'],
+            // Optional: a strong password is generated when none is given.
+            'admin_password' => ['nullable', 'string', Password::min(8)->letters()->numbers()],
             'custom_domain' => ['nullable', 'string', 'max:190', 'regex:/^(?!-)[a-z0-9.-]+\.[a-z]{2,}$/i'],
             'plan' => ['nullable', Rule::in(array_keys(config('plans.plans')))],
             'send_credentials' => ['nullable', 'boolean'],
@@ -58,6 +64,43 @@ class TenantManager
     }
 
     /**
+     * Checks, before anything is created, that the subdomain and the custom domain are
+     * not already used by a site, a pending domain or a sign-up awaiting approval.
+     *
+     * @throws ValidationException (keys: subdomain, custom_domain)
+     */
+    public function assertAvailable(array $data): void
+    {
+        $errors = [];
+
+        try {
+            $subdomain = $this->provisioner->normaliseSubdomain((string) ($data['subdomain'] ?? ''));
+            $base = config('tenancy.central_domains')[0] ?? null;
+            $address = $base ? "{$subdomain}.{$base}" : $subdomain;
+
+            if (Domain::query()->where('domain', $subdomain)->exists() || Tenant::query()->whereKey($subdomain)->exists()) {
+                $errors['subdomain'] = "{$address} is already used by another site on the platform.";
+            } elseif (PlatformSignup::query()->where('subdomain', $subdomain)->whereIn('status', PlatformSignup::OPEN)->exists()) {
+                $errors['subdomain'] = "{$address} has been requested in a sign-up that is waiting for approval.";
+            }
+        } catch (InvalidArgumentException) {
+            $errors['subdomain'] = 'That subdomain is reserved by the platform. Choose another.';
+        }
+
+        if (! empty($data['custom_domain'])) {
+            try {
+                $this->domains->assertAvailable($data['custom_domain']);
+            } catch (ValidationException $e) {
+                $errors['custom_domain'] = collect($e->errors())->flatten()->first();
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
      * Creates a site with its database and Super Admin. A custom domain is not
      * attached straight away: it waits for DNS verification.
      *
@@ -67,14 +110,17 @@ class TenantManager
      */
     public function provision(array $data): array
     {
+        $this->assertAvailable($data);
+
         try {
             $result = $this->provisioner->create(
                 $data['name'],
                 $data['subdomain'],
                 $data['admin_email'],
                 null,
-                null,
+                $data['admin_password'] ?? null,
                 $data['plan'] ?? null,
+                $data['admin_name'] ?? null,
             );
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['subdomain' => $e->getMessage()]);
@@ -101,7 +147,7 @@ class TenantManager
             ));
         }
 
-        return $result + ['domain' => $domain, 'domain_error' => $domainError, 'emailed' => $emailed];
+        return $result + ['domain' => $domain, 'domain_error' => $domainError, 'emailed' => $emailed, 'password_chosen' => ! empty($data['admin_password'])];
     }
 
     /** Saves the fields present in $data (validated with settingsRules()). */

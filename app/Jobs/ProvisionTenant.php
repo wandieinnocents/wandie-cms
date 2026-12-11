@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\TenantAdminCredentials;
 use App\Models\PlatformSignup;
+use App\Services\Platform\DomainManager;
 use App\Services\Platform\PlatformAudit;
 use App\Services\Provisioning\TenantProvisioner;
 use Illuminate\Bus\Queueable;
@@ -35,13 +36,31 @@ class ProvisionTenant implements ShouldQueue
         public ?int $signupId = null,
     ) {}
 
-    public function handle(TenantProvisioner $provisioner, PlatformAudit $audit): void
+    public function handle(TenantProvisioner $provisioner, PlatformAudit $audit, DomainManager $domains): void
     {
-        $result = $provisioner->create($this->name, $this->subdomain, $this->adminEmail, null, null, $this->plan);
+        // A request made by a platform admin carries the Super Admin's name, chosen
+        // password and a custom domain; a self-service sign-up gets a generated password.
+        $request = $this->signupId ? PlatformSignup::find($this->signupId) : null;
+
+        $result = $provisioner->create($this->name, $this->subdomain, $this->adminEmail, null, $request?->admin_password, $this->plan, $request?->admin_name);
         $tenant = $result['tenant'];
         $tenant->update(['contact_email' => $this->adminEmail]);
+        $request?->forceFill(['admin_password' => null])->save(); // never kept once the site exists
         $this->mark('ready', null, (string) $tenant->getTenantKey());
         $audit->record('signup.provisioned', (string) $tenant->getTenantKey(), ['signup_id' => $this->signupId], actor: $this->adminEmail);
+
+        if ($request?->custom_domain) {
+            try {
+                $domains->request($tenant, $request->custom_domain);
+            } catch (\Throwable $e) {
+                Log::warning("Custom domain {$request->custom_domain} for {$tenant->getTenantKey()} was not added: ".$e->getMessage());
+                $this->mark('ready', 'The site was created but the custom domain was not added: '.$e->getMessage());
+            }
+        }
+
+        if ($request && ! $request->send_credentials) {
+            return;
+        }
 
         try {
             Mail::to($this->adminEmail)->send(new TenantAdminCredentials(

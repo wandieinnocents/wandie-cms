@@ -3,6 +3,7 @@
 namespace Tests\Feature\Platform;
 
 use App\Models\CentralUser;
+use App\Models\PlatformSignup;
 use App\Models\Tenant;
 use Illuminate\Support\Facades\DB;
 use Tests\TenancyTestCase;
@@ -123,6 +124,13 @@ class PlatformApiTest extends TenancyTestCase
         $this->api($token)->postJson($this->platform('tenants'), [
             'name' => 'Taken', 'subdomain' => 'alpha', 'admin_email' => 'x@example.com',
         ])->assertStatus(422);
+
+        // A valid request creates nothing yet: it waits for approval.
+        $this->api($token)->postJson($this->platform('tenants'), [
+            'name' => 'Via Api', 'subdomain' => 'via-api', 'admin_email' => 'x@example.com', 'admin_password' => 'Chosen22#pass',
+        ])->assertStatus(202)->assertJsonPath('data.status', 'awaiting_approval')->assertJsonPath('data.source', 'api')->assertJsonMissingPath('data.admin_password');
+        $this->assertNull(Tenant::find('via-api'));
+        PlatformSignup::where('subdomain', 'via-api')->delete();
 
         $this->api($token)->deleteJson($this->platform('tenants/beta'), ['confirm_id' => 'alpha'])->assertStatus(422);
         $this->assertNotNull(Tenant::find('beta'));
