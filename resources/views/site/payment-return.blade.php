@@ -1,4 +1,4 @@
-{{-- After paying, the provider loads this inside the frame on our payment page: continue in the whole window. --}}
+{{-- After paying, the provider may load this inside a frame: continue in the whole window. --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>

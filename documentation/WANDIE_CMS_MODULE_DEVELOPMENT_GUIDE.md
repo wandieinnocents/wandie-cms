@@ -18,7 +18,7 @@ How to add a new content module (back office, website and API) in a way that sta
 | 6 | Back-office controller (`ManagesCmsRecords`) | `app/Http/Controllers/BackEnd/CaseStudies/CaseStudyController.php` |
 | 7 | Routes | `routes/cms.php` (one `Route::cmsModule()` line) |
 | 8 | Views | `resources/views/backend/pages_backend/case_studies/` |
-| 9 | Website output (optional) | `FrontendContent` / Blade under `resources/views/frontend` |
+| 9 | Website output (optional) | `FrontendContent` (read by the API; the website is a separate front-end) |
 | 10 | API service, controller and route | `app/Services/Website/CaseStudies/CaseStudyService.php`, `app/Http/Controllers/Api/V1/CaseStudies/CaseStudyController.php`, `ContentRegistry`, `routes/api.php` |
 | 11 | Roll out to tenants | `php artisan tenants:migrate` + `tenants:seed` (or a targeted seeder) |
 

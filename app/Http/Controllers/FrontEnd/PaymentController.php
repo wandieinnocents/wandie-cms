@@ -27,8 +27,8 @@ class PaymentController extends Controller
     ) {}
 
     /**
-     * Keeps the provider's payment page address for this visitor and returns our payment page,
-     * which shows the provider's page inside the website (menu, footer) instead of leaving it.
+     * Keeps the provider's payment page address for this visitor and returns our own address
+     * for it, which checks the order before sending the customer on.
      */
     public static function paymentPage(Order $order, string $providerUrl): string
     {
@@ -37,7 +37,7 @@ class PaymentController extends Controller
         return route('payments.pay', $order->order_number);
     }
 
-    /** Our payment page: the provider's payment form inside the website's layout. */
+    /** Sends the customer to the provider's payment page, unless the order is already paid. */
     public function pay(string $orderNumber)
     {
         $providerUrl = session(self::SESSION_KEY.'.'.$orderNumber);
@@ -52,11 +52,7 @@ class PaymentController extends Controller
             return redirect()->route('thank-you', ['payment' => PaymentGateway::PAID, 'order' => $order->order_number]);
         }
 
-        return view('frontend.pages_frontend.payment', [
-            'order' => $order,
-            'providerUrl' => $providerUrl,
-            'providerName' => $this->gateways->find($order->payment_method)?->name() ?? 'our payment partner',
-        ]);
+        return redirect()->away($providerUrl);
     }
 
     /** The customer comes back from the provider: check the payment, then show the thank-you page. */
@@ -83,12 +79,12 @@ class PaymentController extends Controller
     }
 
     /**
-     * The provider sends the customer back inside the frame on our payment page: load the
-     * next page in the whole window, not inside the frame.
+     * A front-end may show the provider's page in a frame, and the customer comes back inside
+     * it: load the next page in the whole window, not inside the frame.
      */
     private function leaveFrame(string $url)
     {
-        return response()->view('frontend.pages_frontend.payment-return', ['url' => $url]);
+        return response()->view('site.payment-return', ['url' => $url]);
     }
 
     /** The provider tells us a payment changed (IPN). */

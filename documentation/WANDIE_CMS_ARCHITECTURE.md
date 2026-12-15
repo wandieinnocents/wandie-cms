@@ -66,7 +66,7 @@ app/
 │   │   ├── Api/Platform/                CENTRAL platform API (/api/platform/v1)
 │   │   ├── Api/V1/                      TENANT API: one folder per section; Admin/ = back-office API
 │   │   ├── BackEnd/                     TENANT back office (unchanged)
-│   │   └── FrontEnd/                    TENANT public website (unchanged)
+│   │   └── FrontEnd/                    TENANT placeholder page and online payment returns
 │   ├── Middleware/
 │   │   ├── EnsureTenantIsActive.php     alias tenant.active
 │   │   └── EnsurePlatformAbility.php    alias platform.ability (platform API token abilities)
@@ -102,7 +102,7 @@ routes/
 ├── web.php          CENTRAL console (domain-bound)
 ├── platform_api.php CENTRAL platform API (domain-bound, /api/platform/v1)
 ├── tenant.php       wraps tenant_app.php in tenancy middleware
-├── tenant_app.php   the original web routes (website + /admin back office)
+├── tenant_app.php   the original web routes (placeholder page + /admin back office)
 ├── website_public.php, cms.php   included by tenant_app.php
 └── api.php          TENANT API (/api/v1)
 

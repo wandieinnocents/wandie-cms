@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open the app at `APP_URL`. `/` shows the public home page (`resources/views/frontend/pages_frontend/home.blade.php`).
+Open the app at `APP_URL`. The public website is a separate front-end that reads the API (`/api/v1`), so `/` on a client site only shows a placeholder page (`resources/views/site/landing.blade.php`) with a link to the site's Front-end URL.
 
 The seeders create the default data and a Super Admin user (see `database/seeders/CreateAdminUserSeeder.php`). Change that password after the first login.
 
@@ -25,7 +25,7 @@ The seeders create the default data and a Super Admin user (see `database/seeder
 
 - `config/website_modules.php` lists every module with its permission category id, permission prefix and route. The seeder, hub pages and sidebar read it.
 - Admin pages are under `/cms` (`routes/cms.php`). Views are in `resources/views/backend/pages_backend/<module>/`.
-- Public pages are `/contact`, `/volunteer` and `/events` (`routes/website_public.php`). Each is switched off with its module.
+- There are no public pages here: `routes/website_public.php` only has the placeholder page and the online payment addresses. Content is read through the API.
 - Turn modules on or off at Settings > Activate Modules. Turning one off blocks its URLs as well as its menu link.
 - Every module, core and website, is listed in `PermissionCategoryTableSeeder` and its permissions in `PermissionTableSeeder`. Adding a website module means adding it to `config/website_modules.php` and to both seeders under the same id.
 - Register or update modules and permissions with `php artisan db:seed --class=PermissionCategoryTableSeeder` then `php artisan db:seed --class=PermissionTableSeeder`. Both are safe to rerun: activation choices are kept, and only newly created permissions are given to Super Admin and Admin.

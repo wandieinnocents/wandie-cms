@@ -30,6 +30,30 @@ class TenantResolutionTest extends TenancyTestCase
         $this->get('http://'.self::BASE.'/')->assertOk();
     }
 
+    public function test_site_address_shows_the_placeholder_page(): void
+    {
+        $tenant = $this->tenant('alpha');
+        $tenant->update(['frontend_url' => null]);
+        $this->get($this->url('alpha', '/'))->assertOk()->assertSee($tenant->name)->assertDontSee('Visit our website');
+
+        tenancy()->end(); // the next request loads the site again
+        $tenant->update(['frontend_url' => 'https://www.alpha.example']);
+        try {
+            $this->get($this->url('alpha', '/'))->assertOk()->assertSee('href="https://www.alpha.example"', false);
+        } finally {
+            $tenant->update(['frontend_url' => null]);
+        }
+
+        $this->get($this->url('alpha', 'shop'))->assertNotFound();
+    }
+
+    public function test_payment_result_page_loads(): void
+    {
+        $this->get($this->url('alpha', 'thank-you?payment=paid&order=ORD-1'))->assertOk()->assertSee('payment was received')->assertSee('ORD-1');
+        $this->get($this->url('alpha', 'thank-you?payment=failed'))->assertOk()->assertSee('did not go through');
+        $this->get($this->url('alpha', 'thank-you'))->assertOk()->assertSee('checking your payment');
+    }
+
     public function test_suspended_site_is_refused(): void
     {
         $tenant = $this->tenant('beta');

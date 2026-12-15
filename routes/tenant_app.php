@@ -41,7 +41,6 @@ use App\Http\Controllers\BackEnd\Stores\StockValuationController;
 use App\Http\Controllers\BackEnd\Stores\StoresController;
 use App\Http\Controllers\BackEnd\Suppliers\SupplierController;
 use App\Http\Controllers\BackEnd\Units\UnitController;
-use App\Http\Controllers\FrontEnd\HomeController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
@@ -55,8 +54,6 @@ use Stancl\Tenancy\Features\UserImpersonation;
 */
 
 require __DIR__.'/website_public.php';
-
-Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // The admin platform: every page lives under /admin, menu pages under /admin/menu.
 Route::prefix('admin')->middleware('auth')->group(function () {
