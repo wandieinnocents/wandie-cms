@@ -4,6 +4,7 @@ namespace App\Services\Payments;
 
 use App\Models\CustomerPayment;
 use App\Models\User;
+use App\Services\Api\RecordUsers;
 use App\Services\Payments\Contracts\PaymentGateway;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -203,7 +204,8 @@ class FlutterwavePaymentService
             'message' => $payment->customer_message,
             'return_url' => $payment->return_url,
             'verified_at' => $payment->verified_at?->toIso8601String(),
-            'created_by' => $payment->created_by,
+            'created_by' => RecordUsers::present($payment->created_by),
+            'updated_by' => RecordUsers::present($payment->updated_by),
             'created_at' => $payment->created_at?->toIso8601String(),
             'updated_at' => $payment->updated_at?->toIso8601String(),
         ];

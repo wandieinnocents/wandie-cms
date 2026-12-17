@@ -285,7 +285,7 @@
 
                     {{-- Super Admin: pages only a Super Admin may open --}}
                     @if (Auth::user()->isSuperAdmin())
-                        <li class="nav-item {{ request()->is('admin/menu/super-admin*') || request()->is('admin/api-access*') ? 'active' : '' }}">
+                        <li class="nav-item {{ request()->is('admin/menu/super-admin*') || request()->is('admin/api-access*') || request()->is('admin/api-docs*') ? 'active' : '' }}">
                             <a href="{{ route('menu.super_admin') }}" class="nav-link">
                                 <i class="link-icon" data-feather="shield"></i>
                                 <span class="link-title">Super Admin</span>

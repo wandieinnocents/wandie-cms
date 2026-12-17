@@ -130,6 +130,8 @@ Route::middleware([
         Route::content('video-categories', Videos\VideoCategoryController::class);
 
         // Resources (downloads)
+        Route::get('/resources/{key}/download', [Resources\ResourceController::class, 'download'])
+            ->middleware('throttle:30,1,resource-download')->name('resources.download');
         Route::content('resources', Resources\ResourceController::class);
         Route::content('resource-categories', Resources\ResourceCategoryController::class);
 
@@ -158,22 +160,42 @@ Route::middleware([
         Route::content('social-links', Configuration\SocialLinkController::class);
 
         /*
-        | Public forms (same validation and services as the built-in website)
+        | Contact feedback (same validation and service as the built-in website)
         */
-        Route::get('/forms/contact', [Engagement\ContactInquiryController::class, 'subjects'])->name('forms.contact.subjects');
-        Route::middleware('throttle:6,1')->group(function () {
-            Route::post('/forms/contact', [Engagement\ContactInquiryController::class, 'store'])->name('forms.contact');
-            Route::post('/forms/volunteer', [Engagement\VolunteerApplicationController::class, 'store'])->name('forms.volunteer');
-        });
+        Route::get('/contact-feedback/subjects', [Engagement\ContactInquiryController::class, 'subjects'])->name('contact-feedback.subjects');
+        Route::post('/contact-feedback', [Engagement\ContactInquiryController::class, 'store'])
+            ->middleware('throttle:6,1,contact-feedback')->name('contact-feedback.submit');
 
         /*
-        | Shop
+        | Volunteering (same validation and service as the built-in website)
         */
+        Route::post('/volunteering/applications', [Engagement\VolunteerApplicationController::class, 'store'])
+            ->middleware('throttle:6,1,volunteering')->name('volunteering.applications.submit');
+
+        /*
+        | Shop: products > cart > checkout > order > payment. The name after the limit gives
+        | each group its own counter, so using the cart never blocks placing the order.
+        */
+        Route::get('/shop/products', [Shop\ProductController::class, 'index'])->name('shop.products.index');
+        Route::get('/shop/products/{product}', [Shop\ProductController::class, 'show'])->where('product', 'p?[0-9]+')->name('shop.product');
+        Route::get('/shop/categories', [Shop\ProductController::class, 'categories'])->name('shop.categories');
+        Route::get('/shop/brands', [Shop\ProductController::class, 'brands'])->name('shop.brands');
+        Route::get('/shop/checkout', [Shop\OrderController::class, 'checkout'])->name('shop.checkout');
+        Route::post('/shop/cart', [Shop\CartController::class, 'store'])->middleware('throttle:20,1,shop-cart-new')->name('shop.cart.create');
+        Route::get('/shop/cart/{cart}', [Shop\CartController::class, 'show'])->name('shop.cart.read');
+        Route::middleware('throttle:60,1,shop-cart')->group(function () {
+            Route::delete('/shop/cart/{cart}', [Shop\CartController::class, 'clear'])->name('shop.cart.clear');
+            Route::post('/shop/cart/{cart}/items', [Shop\CartController::class, 'add'])->name('shop.cart.items.add');
+            Route::patch('/shop/cart/{cart}/items/{product}', [Shop\CartController::class, 'update'])->name('shop.cart.items.change');
+            Route::delete('/shop/cart/{cart}/items/{product}', [Shop\CartController::class, 'remove'])->name('shop.cart.items.remove');
+        });
         Route::get('/shop/catalog', [Shop\CatalogController::class, 'show'])->name('shop.catalog');
-        Route::get('/shop/orders/{number}', [Shop\OrderController::class, 'show'])->middleware('throttle:30,1')->name('shop.orders.show');
-        Route::middleware('throttle:10,1')->group(function () {
+        Route::get('/shop/orders/{number}', [Shop\OrderController::class, 'show'])->middleware('throttle:30,1,shop-order-status')->name('shop.orders.show');
+        Route::post('/shop/orders/track', [Shop\OrderController::class, 'track'])->middleware('throttle:5,1,shop-order-track')->name('shop.orders.track');
+        Route::middleware('throttle:10,1,shop-orders')->group(function () {
             Route::post('/shop/orders', [Shop\OrderController::class, 'store'])->name('shop.orders');
             Route::post('/shop/orders/{number}/pay', [Shop\OrderController::class, 'pay'])->name('shop.orders.pay');
+            Route::post('/shop/orders/{number}/cancel', [Shop\OrderController::class, 'cancel'])->name('shop.orders.cancel');
             Route::post('/shop/quotations', [Shop\QuotationController::class, 'store'])->name('shop.quotations');
         });
 
@@ -232,6 +254,7 @@ Route::middleware([
             Route::records('staff-positions', Admin\Organisation\StaffPositionController::class);
             // Engagement
             Route::records('contact-inquiries', Admin\Engagement\ContactInquiryController::class);
+            Route::get('/volunteer-applications/{id}/cv', [Admin\Engagement\VolunteerApplicationController::class, 'cv'])->whereNumber('id')->name('volunteer-applications.cv');
             Route::records('volunteer-applications', Admin\Engagement\VolunteerApplicationController::class);
             // Projects
             Route::get('/projects/dashboard', Admin\Projects\ProjectDashboardController::class)->name('projects.dashboard');

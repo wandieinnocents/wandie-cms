@@ -3,11 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Http\Controllers\Api\V1\AuthTokenController;
+use App\Http\Controllers\Api\V1\Shop\OrderController;
 use App\Http\Middleware\EnsurePlatformAbility;
 use App\Http\Requests\Website\ContactMessageRequest;
 use App\Http\Requests\Website\PlaceOrderRequest;
 use App\Http\Requests\Website\QuotationRequest;
 use App\Http\Requests\Website\VolunteerApplicationRequest;
+use App\Models\Order;
 use App\Models\Tenant;
 use App\Services\Admin\AdminRecordService;
 use App\Services\Admin\AdminRegistry;
@@ -20,6 +22,8 @@ use App\Services\Platform\TenantManager;
 use App\Services\Website\Content\ContentRegistry;
 use App\Services\Website\Content\ContentService;
 use App\Services\Website\Pages\PageHeroService;
+use App\Services\Website\Shop\CartService;
+use App\Services\Website\Shop\ShopProducts;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
@@ -27,7 +31,7 @@ use Illuminate\Support\Str;
  * Writes the Postman collection (and two environments) for the whole API:
  *   - the platform API (/api/platform/v1 on the central domain)
  *   - the site API (/api/v1 on each site's host): account, website content,
- *     forms and shop, back office
+ *     contact feedback, volunteering, shop, back office
  * Request fields are read from the validation rules that really run
  * (ApiFieldCatalog), so the collection cannot drift from the code.
  *
@@ -71,7 +75,9 @@ class ApiPostmanCommand extends Command
         $site = [
             $this->accountFolder(),
             $this->websiteFolder(),
-            $this->formsFolder(),
+            $this->contactFeedbackFolder(),
+            $this->volunteeringFolder(),
+            $this->shopFolder(),
             $this->adminFolder(),
         ];
         tenancy()->end();
@@ -371,6 +377,12 @@ class ApiPostmanCommand extends Command
                 'query' => [['key' => 'status', 'value' => 'all', 'disabled' => true, 'description' => 'Needs a token.']],
                 'description' => 'By slug or id.']),
         ];
+        if ($key === 'resources') {
+            $items[] = $this->request('Download the file', 'GET', 'resources/:key/download', ['auth' => 'none', 'vars' => ['key' => '{{'.$var.'}}'],
+                'description' => "Answers the file and adds one to the resource's `download_count`. By slug or id.\n\n"
+                    ."In a website, link to this address instead of `file`: `<a href=\".../resources/annual-report/download\">`. Opening the `file` address works too but is not counted.\n\n"
+                    .'For the most downloaded first, list with `sort=-download_count`.']);
+        }
 
         if ($d['writable']) {
             $fields = $this->catalog->content($service);
@@ -388,48 +400,117 @@ class ApiPostmanCommand extends Command
             ]);
         }
 
-        $note = $key === 'page-heroes' ? 'Read only here. Change heroes under 4. Back office → Website configuration → Hero sections.' : '';
+        $note = $key === 'page-heroes' ? 'Read only here. Change heroes under 6. Back office → Website configuration → Hero sections.' : '';
 
         return $this->folder($d['label'], $note, $items);
     }
 
     /* ------------------------------------------------------------------
-     | 3. Forms and shop
+     | 3. Contact feedback, 4. Volunteering, 5. Shop
      * ----------------------------------------------------------------*/
 
-    private function formsFolder(): array
+    private function contactFeedbackFolder(): array
+    {
+        $public = ['auth' => 'none'];
+
+        return $this->folder('3. Contact feedback', "Messages visitors send from the website's contact page. No token needed.\n\nRead and answer them under Back office: `admin/contact-inquiries`.", [
+            $this->request('Allowed subjects', 'GET', 'contact-feedback/subjects', $public + ['description' => 'The values `subject` accepts, for the drop-down on the contact page.']),
+            $this->request('Submit contact feedback', 'POST', 'contact-feedback', $public + ['fields' => $this->catalog->formRequest(ContactMessageRequest::class)]),
+        ]);
+    }
+
+    private function volunteeringFolder(): array
+    {
+        return $this->folder('4. Volunteering', "Applications from people who want to volunteer. No token needed.\n\nRead and process them under Back office: `admin/volunteer-applications`.", [
+            $this->request('Submit a volunteer application', 'POST', 'volunteering/applications', ['auth' => 'none', 'fields' => $this->catalog->formRequest(VolunteerApplicationRequest::class)]),
+        ]);
+    }
+
+    private function shopFolder(): array
     {
         $order = $this->catalog->formRequest(PlaceOrderRequest::class);
         $quote = $this->catalog->formRequest(QuotationRequest::class);
-        $contact = $this->catalog->formRequest(ContactMessageRequest::class);
-        $volunteer = $this->catalog->formRequest(VolunteerApplicationRequest::class);
 
-        return $this->folder('3. Forms and shop', "Public, rate limited. No token needed.\n\nThe shop endpoints need the Orders / Quotations modules switched on for the site.", [
-            $this->request('Contact form: allowed subjects', 'GET', 'forms/contact', ['auth' => 'none']),
-            $this->request('Send a contact message', 'POST', 'forms/contact', ['auth' => 'none', 'fields' => $contact]),
-            $this->request('Apply as a volunteer', 'POST', 'forms/volunteer', ['auth' => 'none', 'fields' => $volunteer]),
-            $this->request('Shop catalogue', 'GET', 'shop/catalog', ['auth' => 'none',
-                'description' => 'Categories, products, the "popular" row and payment methods. Use product ids and payment method slugs from here when placing an order.']),
-            $this->request('Place an order', 'POST', 'shop/orders', ['auth' => 'none', 'fields' => $order + [
-                'return_url' => ['required' => false, 'type' => 'string', 'rules' => 'nullable, max:500, on the site\'s frontend_url or one of its domains', 'example' => 'https://shop.example.com/checkout/done'],
-            ],
-                'description' => "Prices come from the database, not the client.\n\n"
-                    .'The answer carries `access_key` (needed to read or pay the order later) and, for an online payment method, `payment_url`: send the customer there. '
-                    ."With `return_url` the customer comes back to `return_url?order=<number>&payment=paid|pending|failed` after paying.\n\n"
-                    .'Saves `order_number` and `order_key` for the two requests below.',
-                'test' => $this->saveFromResponse(['order_number' => 'body.data.order.number', 'order_key' => 'body.data.access_key'], 201)]),
-            $this->request('Order status (customer)', 'GET', 'shop/orders/:number', ['auth' => 'none', 'vars' => ['number' => '{{order_number}}'],
-                'query' => [['key' => 'key', 'value' => '{{order_key}}']],
-                'description' => 'The order, its items and payment status. 404 unless `key` is the order\'s access key.']),
-            $this->request('Pay an order again (customer)', 'POST', 'shop/orders/:number/pay', ['auth' => 'none', 'vars' => ['number' => '{{order_number}}'],
-                'json' => ['key' => '{{order_key}}'],
-                'description' => "Starts a new online payment and returns `payment_url`.\n\n422 when the order is not paid online, 409 when already paid, 410 when cancelled or online payment is off, 502 when the provider fails."]),
-            $this->request('Request a quotation', 'POST', 'shop/quotations', ['auth' => 'none', 'fields' => $quote]),
+        $public = ['auth' => 'none'];
+        $order['return_url'] = ['required' => false, 'type' => 'string', 'rules' => 'nullable, max:500, on the site\'s frontend_url or one of its domains', 'example' => 'https://shop.example.com/checkout/done'];
+        $cart = ['vars' => ['cart' => '{{cart_key}}']] + $public;
+        $line = ['vars' => ['cart' => '{{cart_key}}', 'product' => 'p1']] + $public;
+        $number = ['vars' => ['number' => '{{order_number}}']] + $public;
+        $item = $this->catalog->rules(CartService::itemRules());
+
+        return $this->folder('5. Shop', "Public, rate limited. No token needed.\n\nThe cart, orders and quotations need the Orders / Quotations modules switched on for the site.", [
+            $this->folder('Products', 'What the shop pages show. Only active products with a price, never services. Prices already include a running discount. No token needed.', [
+                $this->request('List products', 'GET', 'shop/products', $public + ['query' => [
+                    ['key' => 'page', 'value' => '1', 'disabled' => true],
+                    ['key' => 'per_page', 'value' => '20', 'disabled' => true, 'description' => '1-100'],
+                    ['key' => 'search', 'value' => '', 'disabled' => true, 'description' => 'Looks in the name, code and description'],
+                    ['key' => 'sort', 'value' => 'price', 'disabled' => true, 'description' => 'One of: '.implode(', ', ShopProducts::SORTS).'. Default: name'],
+                    ['key' => 'filter[category]', 'value' => '', 'disabled' => true, 'description' => 'A category slug from GET /shop/categories'],
+                    ['key' => 'filter[brand]', 'value' => '', 'disabled' => true, 'description' => 'A brand id from GET /shop/brands'],
+                    ['key' => 'filter[min_price]', 'value' => '', 'disabled' => true, 'description' => 'Lowest price'],
+                    ['key' => 'filter[max_price]', 'value' => '', 'disabled' => true, 'description' => 'Highest price'],
+                    ['key' => 'filter[on_sale]', 'value' => '1', 'disabled' => true, 'description' => 'Only products with a running discount'],
+                    ['key' => 'filter[in_stock]', 'value' => '1', 'disabled' => true, 'description' => 'Only products in stock'],
+                ], 'description' => 'The shop page. `price` is what the customer pays; `old_price` is the price before a discount, or null.']),
+                $this->request('One product', 'GET', 'shop/products/:product', $public + ['vars' => ['product' => 'p1'],
+                    'description' => 'The product page: the same fields, plus up to four `related` products from its category.']),
+                $this->request('Categories', 'GET', 'shop/categories', $public + ['description' => 'Categories that have products to sell, with how many.']),
+                $this->request('Brands', 'GET', 'shop/brands', $public + ['description' => 'Brands that have products to sell, with how many.']),
+                $this->request('Whole catalogue in one call', 'GET', 'shop/catalog', $public + [
+                    'description' => 'Every category and product, the "popular" row and the payment methods, for a small shop that filters in the browser. For a larger shop use the list above.']),
+            ]),
+            $this->folder('Cart', "Create a cart once and keep its `key` in the browser (e.g. `localStorage`). Every call answers the whole cart with today's prices, so show what comes back.\n\nA cart nobody touches for ".CartService::KEEP_DAYS.' days is deleted: on a 404, create a new one. No token needed.', [
+                $this->request('See the cart', 'GET', 'shop/cart/:cart', $cart + [
+                    'description' => "`ready` is true when the cart can be ordered.\n\nA line with `available: false` is no longer sold: it is not counted in the totals, so ask the customer to remove it. `in_stock: false` means there are fewer in stock than asked for; it can still be ordered."]),
+                $this->request('Create a cart', 'POST', 'shop/cart', $public + [
+                    'fields' => ['items' => ['required' => false, 'type' => 'array', 'rules' => 'nullable, array, max:100', 'example' => []]]
+                        + $this->catalog->rules(CartService::itemRules('items.*.')),
+                    'json' => ['items' => [['id' => 'p1', 'qty' => 2]]],
+                    'description' => 'Empty, or with its first `items`. Saves `cart_key` for the requests below.',
+                    'test' => $this->saveFromResponse(['cart_key' => 'body.data.key'], 201)]),
+                $this->request('Add a product', 'POST', 'shop/cart/:cart/items', $cart + ['fields' => $item, 'json' => ['id' => 'p1', 'qty' => 1],
+                    'description' => 'Adds to the quantity already in the cart.']),
+                $this->request('Change a quantity', 'PATCH', 'shop/cart/:cart/items/:product', $line + ['fields' => ['qty' => $item['qty']], 'json' => ['qty' => 3],
+                    'description' => 'Sets the quantity. To take the product out, use **Remove a product**.']),
+                $this->request('Remove a product', 'DELETE', 'shop/cart/:cart/items/:product', $line),
+                $this->request('Empty the cart', 'DELETE', 'shop/cart/:cart', $cart),
+            ]),
+            $this->folder('Checkout and orders', 'Place the order, take the payment and follow the order. Customers order as guests: there are no customer accounts. No token needed.', [
+                $this->request('Checkout choices', 'GET', 'shop/checkout', $public + [
+                    'description' => 'What the checkout page offers: `delivery_methods` and `payment_methods` (send the `slug`). `open` is false when online ordering is switched off.']),
+                $this->request('Place an order', 'POST', 'shop/orders', $public + ['fields' => $order,
+                    'json' => [
+                        'cart' => '{{cart_key}}',
+                        'customer' => ['firstName' => 'Jane', 'lastName' => 'Doe', 'phone' => '+256700000000', 'email' => 'jane@example.com', 'address' => 'Plot 1, Main Street', 'city' => 'Kampala', 'notes' => ''],
+                        'delivery' => 'delivery', 'payment' => 'cash',
+                        'return_url' => 'https://shop.example.com/checkout/done',
+                    ],
+                    'description' => "Send the `cart` key, or `items` without a cart. Prices come from the database, not the client. `address` and `city` are not needed for pickup. The cart is deleted once the order is placed; when placing fails it is kept, to try again.\n\n"
+                        .'The answer carries `access_key` (needed to read, pay or cancel the order later) and, for an online payment method, `payment_url`: send the customer there. '
+                        ."With `return_url` the customer comes back to `return_url?order=<number>&payment=paid|pending|failed` after paying.\n\n"
+                        .'Saves `order_number` and `order_key` for the requests below.',
+                    'test' => $this->saveFromResponse(['order_number' => 'body.data.order.number', 'order_key' => 'body.data.access_key'], 201)]),
+                $this->request('Order status (customer)', 'GET', 'shop/orders/:number', $number + [
+                    'query' => [['key' => 'key', 'value' => '{{order_key}}']],
+                    'description' => "The thank-you and order pages. 404 unless `key` is the order's access key.\n\n`status`: ".implode(', ', array_keys(Order::STATUSES)).'. `paymentStatus`: '.implode(', ', array_keys(Order::PAYMENT_STATUSES)).'. Trust `paymentStatus` here, not the `payment` value in the return address.']),
+                $this->request('Track an order', 'POST', 'shop/orders/track', $public + [
+                    'fields' => $this->catalog->rules(OrderController::trackRules()), 'json' => ['number' => '{{order_number}}', 'email' => 'jane@example.com'],
+                    'description' => 'For a customer who no longer has the access key, e.g. on another device. Answers the order and its `access_key`.']),
+                $this->request('Pay an order again (customer)', 'POST', 'shop/orders/:number/pay', $number + [
+                    'json' => ['key' => '{{order_key}}'],
+                    'description' => "Starts a new online payment and returns `payment_url`.\n\n422 when the order is not paid online, 409 when already paid, 410 when cancelled or online payment is off, 502 when the provider fails."]),
+                $this->request('Cancel an order (customer)', 'POST', 'shop/orders/:number/cancel', $number + [
+                    'json' => ['key' => '{{order_key}}'],
+                    'description' => 'Only while the shop has not confirmed it, it is not paid and no online payment is open; 409 otherwise.']),
+            ]),
+            $this->folder('Quotations', 'For customers who want a price offer instead of ordering. No token needed.', [
+                $this->request('Request a quotation', 'POST', 'shop/quotations', $public + ['fields' => $quote]),
+            ]),
         ]);
     }
 
     /* ------------------------------------------------------------------
-     | 4. Back office
+     | 6. Back office
      * ----------------------------------------------------------------*/
 
     private function adminFolder(): array
@@ -455,7 +536,7 @@ class ApiPostmanCommand extends Command
             ]]);
         }
 
-        return $this->folder('4. Back office (admin)', "Every request needs a token. Reading needs `<module>:read` or `admin:read`; writing needs `<module>:write` or `admin:write`.\n"
+        return $this->folder('6. Back office (admin)', "Every request needs a token. Reading needs `<module>:read` or `admin:read`; writing needs `<module>:write` or `admin:write`.\n"
             .'The user also needs the same permission as the admin screen, and the module must be on for the site.',
             array_merge(
                 [
@@ -579,6 +660,11 @@ class ApiPostmanCommand extends Command
                     'fields' => ['csv_file' => ['required' => true, 'type' => 'file', 'rules' => 'required, file, .csv or .txt, max 10 MB', 'example' => null]],
                     'description' => "Creates or updates products and their variants from the CSV (start from **Export products**). Needs the product-create permission.\n\n"
                         .'Answers the counts created / updated and `notes` for rows that were skipped.']),
+            ],
+            'volunteer-applications' => [
+                $this->request('Download the CV', 'GET', 'admin/volunteer-applications/:id/cv', ['vars' => ['id' => '{{'.$var.'}}'],
+                    'description' => "Answers the file (PDF or Word). `has_cv` on the application says whether there is one; 404 when not.\n\n"
+                        .'CVs hold personal data, so there is no public address: send the token. Needs the volunteer-application-show permission.']),
             ],
             'projects' => [
                 $this->request('Projects analytics dashboard', 'GET', 'admin/projects/dashboard', ['description' => "The Projects analytics dashboard: `overview`, `tasks`, `finance`, `distribution`, 12-month `trends`, `project_managers`, `staff` and short project `lists` (top performing, recent, upcoming deadlines, high risk, over budget, recent deposits).\n\n"
@@ -811,6 +897,7 @@ JS;
             ['key' => 'backup', 'value' => ''],
             ['key' => 'platform_token_id', 'value' => ''],
             ['key' => 'signup_id', 'value' => ''],
+            ['key' => 'cart_key', 'value' => '', 'description' => 'Saved by "Create a cart".'],
             ['key' => 'order_number', 'value' => '', 'description' => 'Saved by "Place an order".'],
             ['key' => 'order_key', 'value' => '', 'description' => 'The order\'s access key, saved by "Place an order".'],
         ];
@@ -864,6 +951,8 @@ There are two APIs:
 4. **Create** requests save the new id (e.g. `blogs_id`), so Show, Update, Delete, Restore… act on the record you just made.
 
 **Responses** always use one envelope: `{ success, status_code, message, data, meta?, errors? }`. Lists put paging in `meta.pagination`; 422 responses list problems per field in `errors`. A collection-level test checks the envelope on every response.
+
+**Who saved it**: records carry `created_by` and `updated_by` as `{ "id": 1, "name": "Jane Doe" }`, or null when no signed-in user saved them (e.g. a public form).
 
 **Lists** accept `page`, `per_page` (max 100), `sort` (`-column` for descending), `search` and `filter[name]` (see the unticked query parameters).
 

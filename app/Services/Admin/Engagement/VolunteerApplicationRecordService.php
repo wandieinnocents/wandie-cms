@@ -7,7 +7,7 @@ use App\Services\Admin\AdminRecordService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
-/** Volunteer applications. The CV file is not returned (personal data stored privately). */
+/** Volunteer applications. The CV is personal data: only has_cv is returned, and cv() needs the show permission. */
 class VolunteerApplicationRecordService extends AdminRecordService
 {
     protected string $key = 'volunteer-applications';
@@ -37,6 +37,14 @@ class VolunteerApplicationRecordService extends AdminRecordService
             'status' => ['required', 'in:new,reviewing,accepted,declined'],
             'notes' => ['nullable', 'string', 'max:10000'],
         ];
+    }
+
+    /** The path of the CV on the private disk, or null when none was sent. */
+    public function cv(string|int $id): ?string
+    {
+        $file = $this->find($id)->cv_file;
+
+        return $file && Storage::disk('local')->exists($file) ? $file : null;
     }
 
     /** The CV is a private file: delete it with the record, as the admin does. */

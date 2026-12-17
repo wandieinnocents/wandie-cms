@@ -65,10 +65,13 @@
 <pre class="bg-light border rounded p-2 small mb-2"><code>PUBLIC_CMS_API_URL={{ $base }}
 ADMIN_CMS_API_TOKEN=paste-your-token-here   # server side only</code></pre>
         <div class="small text-muted mb-1">JavaScript</div>
-<pre class="bg-light border rounded p-2 small mb-2"><code>const res = await fetch(`${process.env.PUBLIC_CMS_API_URL}/blogs?per_page=6`, {
+<pre class="bg-light border rounded p-2 small mb-2"><code>import axios from 'axios';
+
+const { data: json } = await axios.get(`${process.env.PUBLIC_CMS_API_URL}/blogs`, {
+  params: { per_page: 6 },
   headers: { Accept: 'application/json' },
 });
-const { data, meta } = await res.json();</code></pre>
+// records in json.data, paging in json.meta</code></pre>
         <div class="small text-muted mb-1">cURL (with a token)</div>
 <pre class="bg-light border rounded p-2 small mb-0"><code>curl {{ $base }}/me \
   -H "Accept: application/json" \

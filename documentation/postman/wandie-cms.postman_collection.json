@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "Wandie CMS API",
-        "description": "Every endpoint of the Wandie CMS platform, generated from the code by `php artisan api:postman`.\r\n\r\nThere are two APIs:\r\n- **Platform API** (folder 0): on the central domain, for platform admins. Creates and manages sites, domains, backups and the shared geography.\r\n- **Site API** (folders 1-4): on each site's own host (`https://<site>.wandiecms.com/api/v1` or its custom domain). The site is identified from the host, so the same requests work for every site: only `base_url` changes.\r\n\r\n**Quick start**\r\n1. Import `wandie-cms.local.postman_environment.json` (or the production one) and select it.\r\n2. Site API: set `base_url`, `email` and `password` (a user of that site), then run **1. Account → Get a token**. The token is saved in `token`.\r\n3. Platform API: set `platform_url`, `platform_email` and `platform_password`, then run **0. Platform → Account → Get a platform token**.\r\n4. **Create** requests save the new id (e.g. `blogs_id`), so Show, Update, Delete, Restore… act on the record you just made.\r\n\r\n**Responses** always use one envelope: `{ success, status_code, message, data, meta?, errors? }`. Lists put paging in `meta.pagination`; 422 responses list problems per field in `errors`. A collection-level test checks the envelope on every response.\r\n\r\n**Lists** accept `page`, `per_page` (max 100), `sort` (`-column` for descending), `search` and `filter[name]` (see the unticked query parameters).\r\n\r\n**Token abilities** limit what a token may do (`*`, `content:read`, `content:write`, `admin:read`, `admin:write`, `settings:read`, `settings:write`, `reports:read`, …). See **Get a token**.\n\n**Status codes**: 401 no / wrong token (a token only works on the site, or platform, that issued it) · 403 site suspended, missing ability or permission, plan limit · 404 unknown site, record or switched-off module · 405 action not offered · 409 still in use · 422 validation · 429 rate limit.\n\nFull guide: `documentation/WANDIE_CMS_API_GUIDE.md`.",
+        "description": "Every endpoint of the Wandie CMS platform, generated from the code by `php artisan api:postman`.\n\nThere are two APIs:\n- **Platform API** (folder 0): on the central domain, for platform admins. Creates and manages sites, domains, backups and the shared geography.\n- **Site API** (folders 1-4): on each site's own host (`https://<site>.wandiecms.com/api/v1` or its custom domain). The site is identified from the host, so the same requests work for every site: only `base_url` changes.\n\n**Quick start**\n1. Import `wandie-cms.local.postman_environment.json` (or the production one) and select it.\n2. Site API: set `base_url`, `email` and `password` (a user of that site), then run **1. Account → Get a token**. The token is saved in `token`.\n3. Platform API: set `platform_url`, `platform_email` and `platform_password`, then run **0. Platform → Account → Get a platform token**.\n4. **Create** requests save the new id (e.g. `blogs_id`), so Show, Update, Delete, Restore… act on the record you just made.\n\n**Responses** always use one envelope: `{ success, status_code, message, data, meta?, errors? }`. Lists put paging in `meta.pagination`; 422 responses list problems per field in `errors`. A collection-level test checks the envelope on every response.\n\n**Who saved it**: records carry `created_by` and `updated_by` as `{ \"id\": 1, \"name\": \"Jane Doe\" }`, or null when no signed-in user saved them (e.g. a public form).\n\n**Lists** accept `page`, `per_page` (max 100), `sort` (`-column` for descending), `search` and `filter[name]` (see the unticked query parameters).\n\n**Token abilities** limit what a token may do (`*`, `content:read`, `content:write`, `admin:read`, `admin:write`, `settings:read`, `settings:write`, `reports:read`, …). See **Get a token**.\n\n**Status codes**: 401 no / wrong token (a token only works on the site, or platform, that issued it) · 403 site suspended, missing ability or permission, plan limit · 404 unknown site, record or switched-off module · 405 action not offered · 409 still in use · 422 validation · 429 rate limit.\n\nFull guide: `documentation/WANDIE_CMS_API_GUIDE.md`.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -92,6 +92,11 @@
         {
             "key": "signup_id",
             "value": ""
+        },
+        {
+            "key": "cart_key",
+            "value": "",
+            "description": "Saved by \"Create a cart\"."
         },
         {
             "key": "order_number",
@@ -1496,7 +1501,7 @@
                                         },
                                         {
                                             "key": "filter[to]",
-                                            "value": "2026-12-11",
+                                            "value": "2026-12-17",
                                             "disabled": true
                                         },
                                         {
@@ -4524,7 +4529,7 @@
                                                 },
                                                 {
                                                     "key": "published_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
@@ -4669,7 +4674,7 @@
                                                 },
                                                 {
                                                     "key": "published_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
@@ -5959,14 +5964,14 @@
                                                 },
                                                 {
                                                     "key": "start_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "end_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:start_date"
@@ -6118,14 +6123,14 @@
                                                 },
                                                 {
                                                     "key": "start_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "end_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:start_date"
@@ -6984,21 +6989,21 @@
                                                 },
                                                 {
                                                     "key": "activities[0][activity_date]",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "start_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "end_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:start_date"
@@ -7171,21 +7176,21 @@
                                                 },
                                                 {
                                                     "key": "activities[0][activity_date]",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "start_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "end_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:start_date"
@@ -9029,14 +9034,14 @@
                                                 },
                                                 {
                                                     "key": "start_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": false,
                                                     "description": "required|date"
                                                 },
                                                 {
                                                     "key": "end_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:start_at"
@@ -9167,14 +9172,14 @@
                                                 },
                                                 {
                                                     "key": "start_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "required|date"
                                                 },
                                                 {
                                                     "key": "end_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:start_at"
@@ -11660,7 +11665,7 @@
                                                     "key": "sort",
                                                     "value": "-sort_order",
                                                     "disabled": true,
-                                                    "description": "One of: sort_order, title, id. Prefix with - for descending."
+                                                    "description": "One of: sort_order, title, download_count, id. Prefix with - for descending."
                                                 },
                                                 {
                                                     "key": "search",
@@ -11721,6 +11726,39 @@
                                             ]
                                         },
                                         "description": "By slug or id.",
+                                        "auth": {
+                                            "type": "noauth"
+                                        }
+                                    }
+                                },
+                                {
+                                    "name": "Download the file",
+                                    "request": {
+                                        "method": "GET",
+                                        "header": [
+                                            {
+                                                "key": "Accept",
+                                                "value": "application/json"
+                                            }
+                                        ],
+                                        "url": {
+                                            "raw": "{{base_url}}/resources/:key/download",
+                                            "host": [
+                                                "{{base_url}}"
+                                            ],
+                                            "path": [
+                                                "resources",
+                                                ":key",
+                                                "download"
+                                            ],
+                                            "variable": [
+                                                {
+                                                    "key": "key",
+                                                    "value": "{{resources_id}}"
+                                                }
+                                            ]
+                                        },
+                                        "description": "Answers the file and adds one to the resource's `download_count`. By slug or id.\n\nIn a website, link to this address instead of `file`: `<a href=\".../resources/annual-report/download\">`. Opening the `file` address works too but is not counted.\n\nFor the most downloaded first, list with `sort=-download_count`.",
                                         "auth": {
                                             "type": "noauth"
                                         }
@@ -14893,14 +14931,14 @@
                                                 },
                                                 {
                                                     "key": "starts_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "ends_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:starts_at"
@@ -15010,14 +15048,14 @@
                                                 },
                                                 {
                                                     "key": "starts_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "ends_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:starts_at"
@@ -15744,14 +15782,14 @@
                                                 },
                                                 {
                                                     "key": "starts_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "ends_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:starts_at"
@@ -15875,14 +15913,14 @@
                                                 },
                                                 {
                                                     "key": "starts_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "ends_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:starts_at"
@@ -16581,14 +16619,14 @@
                                                 },
                                                 {
                                                     "key": "publish_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "expires_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:publish_at"
@@ -16698,14 +16736,14 @@
                                                 },
                                                 {
                                                     "key": "publish_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "expires_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:publish_at"
@@ -20834,7 +20872,7 @@
                         },
                         {
                             "name": "Hero Sections",
-                            "description": "Read only here. Change heroes under 4. Back office → Website configuration → Hero sections.",
+                            "description": "Read only here. Change heroes under 6. Back office → Website configuration → Hero sections.",
                             "item": [
                                 {
                                     "name": "List Hero Sections",
@@ -20943,11 +20981,11 @@
             ]
         },
         {
-            "name": "3. Forms and shop",
-            "description": "Public, rate limited. No token needed.\n\nThe shop endpoints need the Orders / Quotations modules switched on for the site.",
+            "name": "3. Contact feedback",
+            "description": "Messages visitors send from the website's contact page. No token needed.\n\nRead and answer them under Back office: `admin/contact-inquiries`.",
             "item": [
                 {
-                    "name": "Contact form: allowed subjects",
+                    "name": "Allowed subjects",
                     "request": {
                         "method": "GET",
                         "header": [
@@ -20957,22 +20995,23 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{base_url}}/forms/contact",
+                            "raw": "{{base_url}}/contact-feedback/subjects",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
-                                "forms",
-                                "contact"
+                                "contact-feedback",
+                                "subjects"
                             ]
                         },
+                        "description": "The values `subject` accepts, for the drop-down on the contact page.",
                         "auth": {
                             "type": "noauth"
                         }
                     }
                 },
                 {
-                    "name": "Send a contact message",
+                    "name": "Submit contact feedback",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -20986,13 +21025,12 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{base_url}}/forms/contact",
+                            "raw": "{{base_url}}/contact-feedback",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
-                                "forms",
-                                "contact"
+                                "contact-feedback"
                             ]
                         },
                         "body": {
@@ -21009,9 +21047,15 @@
                             "type": "noauth"
                         }
                     }
-                },
+                }
+            ]
+        },
+        {
+            "name": "4. Volunteering",
+            "description": "Applications from people who want to volunteer. No token needed.\n\nRead and process them under Back office: `admin/volunteer-applications`.",
+            "item": [
                 {
-                    "name": "Apply as a volunteer",
+                    "name": "Submit a volunteer application",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -21021,13 +21065,13 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{base_url}}/forms/volunteer",
+                            "raw": "{{base_url}}/volunteering/applications",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
-                                "forms",
-                                "volunteer"
+                                "volunteering",
+                                "applications"
                             ]
                         },
                         "body": {
@@ -21103,217 +21147,788 @@
                             "type": "noauth"
                         }
                     }
-                },
+                }
+            ]
+        },
+        {
+            "name": "5. Shop",
+            "description": "Public, rate limited. No token needed.\n\nThe cart, orders and quotations need the Orders / Quotations modules switched on for the site.",
+            "item": [
                 {
-                    "name": "Shop catalogue",
-                    "request": {
-                        "method": "GET",
-                        "header": [
-                            {
-                                "key": "Accept",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{base_url}}/shop/catalog",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "shop",
-                                "catalog"
-                            ]
-                        },
-                        "description": "Categories, products, the \"popular\" row and payment methods. Use product ids and payment method slugs from here when placing an order.",
-                        "auth": {
-                            "type": "noauth"
-                        }
-                    }
-                },
-                {
-                    "name": "Place an order",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Accept",
-                                "value": "application/json"
-                            },
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{base_url}}/shop/orders",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "shop",
-                                "orders"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"customer\": {\n        \"firstName\": \"Sample firstName\",\n        \"lastName\": \"Sample lastName\",\n        \"phone\": \"+256700000000\",\n        \"email\": \"jane@example.com\",\n        \"company\": \"Sample company\",\n        \"address\": \"Sample address\",\n        \"city\": \"Sample city\",\n        \"notes\": \"Sample notes\"\n    },\n    \"delivery\": \"delivery\",\n    \"payment\": \"cash\",\n    \"items\": [\n        {\n            \"id\": \"p1\",\n            \"qty\": 1\n        }\n    ],\n    \"return_url\": \"https://shop.example.com/checkout/done\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
+                    "name": "Products",
+                    "description": "What the shop pages show. Only active products with a price, never services. Prices already include a running discount. No token needed.",
+                    "item": [
+                        {
+                            "name": "List products",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/products",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "products"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "page",
+                                            "value": "1",
+                                            "disabled": true
+                                        },
+                                        {
+                                            "key": "per_page",
+                                            "value": "20",
+                                            "disabled": true,
+                                            "description": "1-100"
+                                        },
+                                        {
+                                            "key": "search",
+                                            "value": "",
+                                            "disabled": true,
+                                            "description": "Looks in the name, code and description"
+                                        },
+                                        {
+                                            "key": "sort",
+                                            "value": "price",
+                                            "disabled": true,
+                                            "description": "One of: name, -name, price, -price, newest. Default: name"
+                                        },
+                                        {
+                                            "key": "filter[category]",
+                                            "value": "",
+                                            "disabled": true,
+                                            "description": "A category slug from GET /shop/categories"
+                                        },
+                                        {
+                                            "key": "filter[brand]",
+                                            "value": "",
+                                            "disabled": true,
+                                            "description": "A brand id from GET /shop/brands"
+                                        },
+                                        {
+                                            "key": "filter[min_price]",
+                                            "value": "",
+                                            "disabled": true,
+                                            "description": "Lowest price"
+                                        },
+                                        {
+                                            "key": "filter[max_price]",
+                                            "value": "",
+                                            "disabled": true,
+                                            "description": "Highest price"
+                                        },
+                                        {
+                                            "key": "filter[on_sale]",
+                                            "value": "1",
+                                            "disabled": true,
+                                            "description": "Only products with a running discount"
+                                        },
+                                        {
+                                            "key": "filter[in_stock]",
+                                            "value": "1",
+                                            "disabled": true,
+                                            "description": "Only products in stock"
+                                        }
+                                    ]
+                                },
+                                "description": "The shop page. `price` is what the customer pays; `old_price` is the price before a discount, or null.",
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
-                        "description": "Prices come from the database, not the client.\n\nThe answer carries `access_key` (needed to read or pay the order later) and, for an online payment method, `payment_url`: send the customer there. With `return_url` the customer comes back to `return_url?order=<number>&payment=paid|pending|failed` after paying.\n\nSaves `order_number` and `order_key` for the two requests below.\n\n**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `customer.firstName` | yes | string | required, string, max:120 |\n| `customer.lastName` | yes | string | required, string, max:120 |\n| `customer.phone` | yes | string | required, string, max:40, regex:/^[+0-9 ()\\-]{9,18}$/ |\n| `customer.email` | yes | email | required, email, max:190 |\n| `customer.company` |  | string | nullable, string, max:190 |\n| `customer.address` | yes | string | required, string, max:500 |\n| `customer.city` | yes | string | required, string, max:120 |\n| `customer.notes` |  | string | nullable, string, max:2000 |\n| `delivery` | yes | string | required, in:delivery,pickup |\n| `payment` | yes | string | required, string, in:cash,bank |\n| `items` | yes | array | required, array, min:1, max:100 |\n| `items.*.id` | yes | string | required, string, regex:/^p\\d+$/ |\n| `items.*.qty` | yes | integer | required, integer, min:1, max:9999 |\n| `return_url` |  | string | nullable, max:500, on the site's frontend_url or one of its domains |",
-                        "auth": {
-                            "type": "noauth"
-                        }
-                    },
-                    "event": [
                         {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "pm.test('status 201', () => pm.response.to.have.status(201));",
-                                    "if (pm.response.code === 201) {",
-                                    "    const body = pm.response.json();",
-                                    "    pm.collectionVariables.set('order_number', String(body.data.order.number));",
-                                    "    pm.collectionVariables.set('order_key', String(body.data.access_key));",
-                                    "}"
-                                ]
+                            "name": "One product",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/products/:product",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "products",
+                                        ":product"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "product",
+                                            "value": "p1"
+                                        }
+                                    ]
+                                },
+                                "description": "The product page: the same fields, plus up to four `related` products from its category.",
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            }
+                        },
+                        {
+                            "name": "Categories",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/categories",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "categories"
+                                    ]
+                                },
+                                "description": "Categories that have products to sell, with how many.",
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            }
+                        },
+                        {
+                            "name": "Brands",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/brands",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "brands"
+                                    ]
+                                },
+                                "description": "Brands that have products to sell, with how many.",
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            }
+                        },
+                        {
+                            "name": "Whole catalogue in one call",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/catalog",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "catalog"
+                                    ]
+                                },
+                                "description": "Every category and product, the \"popular\" row and the payment methods, for a small shop that filters in the browser. For a larger shop use the list above.",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
                         }
                     ]
                 },
                 {
-                    "name": "Order status (customer)",
-                    "request": {
-                        "method": "GET",
-                        "header": [
-                            {
-                                "key": "Accept",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{base_url}}/shop/orders/:number?key=%7B%7Border_key%7D%7D",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "shop",
-                                "orders",
-                                ":number"
-                            ],
-                            "query": [
-                                {
-                                    "key": "key",
-                                    "value": "{{order_key}}"
+                    "name": "Cart",
+                    "description": "Create a cart once and keep its `key` in the browser (e.g. `localStorage`). Every call answers the whole cart with today's prices, so show what comes back.\n\nA cart nobody touches for 30 days is deleted: on a 404, create a new one. No token needed.",
+                    "item": [
+                        {
+                            "name": "See the cart",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/cart/:cart",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "cart",
+                                        ":cart"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "cart",
+                                            "value": "{{cart_key}}"
+                                        }
+                                    ]
+                                },
+                                "description": "`ready` is true when the cart can be ordered.\n\nA line with `available: false` is no longer sold: it is not counted in the totals, so ask the customer to remove it. `in_stock: false` means there are fewer in stock than asked for; it can still be ordered.",
+                                "auth": {
+                                    "type": "noauth"
                                 }
-                            ],
-                            "variable": [
+                            }
+                        },
+                        {
+                            "name": "Create a cart",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/cart",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "cart"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"items\": [\n        {\n            \"id\": \"p1\",\n            \"qty\": 2\n        }\n    ]\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "description": "Empty, or with its first `items`. Saves `cart_key` for the requests below.\n\n**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `items` |  | array | nullable, array, max:100 |\n| `items.*.id` | yes | string | required, string, regex:/^p\\d{1,18}$/ |\n| `items.*.qty` | yes | integer | required, integer, min:1, max:9999 |",
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            },
+                            "event": [
                                 {
-                                    "key": "number",
-                                    "value": "{{order_number}}"
+                                    "listen": "test",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "pm.test('status 201', () => pm.response.to.have.status(201));",
+                                            "if (pm.response.code === 201) {",
+                                            "    const body = pm.response.json();",
+                                            "    pm.collectionVariables.set('cart_key', String(body.data.key));",
+                                            "}"
+                                        ]
+                                    }
                                 }
                             ]
                         },
-                        "description": "The order, its items and payment status. 404 unless `key` is the order's access key.",
-                        "auth": {
-                            "type": "noauth"
+                        {
+                            "name": "Add a product",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/cart/:cart/items",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "cart",
+                                        ":cart",
+                                        "items"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "cart",
+                                            "value": "{{cart_key}}"
+                                        }
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"id\": \"p1\",\n    \"qty\": 1\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "description": "Adds to the quantity already in the cart.\n\n**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `id` | yes | string | required, string, regex:/^p\\d{1,18}$/ |\n| `qty` | yes | integer | required, integer, min:1, max:9999 |",
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            }
+                        },
+                        {
+                            "name": "Change a quantity",
+                            "request": {
+                                "method": "PATCH",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/cart/:cart/items/:product",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "cart",
+                                        ":cart",
+                                        "items",
+                                        ":product"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "cart",
+                                            "value": "{{cart_key}}"
+                                        },
+                                        {
+                                            "key": "product",
+                                            "value": "p1"
+                                        }
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"qty\": 3\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "description": "Sets the quantity. To take the product out, use **Remove a product**.\n\n**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `qty` | yes | integer | required, integer, min:1, max:9999 |",
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            }
+                        },
+                        {
+                            "name": "Remove a product",
+                            "request": {
+                                "method": "DELETE",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/cart/:cart/items/:product",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "cart",
+                                        ":cart",
+                                        "items",
+                                        ":product"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "cart",
+                                            "value": "{{cart_key}}"
+                                        },
+                                        {
+                                            "key": "product",
+                                            "value": "p1"
+                                        }
+                                    ]
+                                },
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            }
+                        },
+                        {
+                            "name": "Empty the cart",
+                            "request": {
+                                "method": "DELETE",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/cart/:cart",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "cart",
+                                        ":cart"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "cart",
+                                            "value": "{{cart_key}}"
+                                        }
+                                    ]
+                                },
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            }
                         }
-                    }
+                    ]
                 },
                 {
-                    "name": "Pay an order again (customer)",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Accept",
-                                "value": "application/json"
-                            },
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
+                    "name": "Checkout and orders",
+                    "description": "Place the order, take the payment and follow the order. Customers order as guests: there are no customer accounts. No token needed.",
+                    "item": [
+                        {
+                            "name": "Checkout choices",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/checkout",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "checkout"
+                                    ]
+                                },
+                                "description": "What the checkout page offers: `delivery_methods` and `payment_methods` (send the `slug`). `open` is false when online ordering is switched off.",
+                                "auth": {
+                                    "type": "noauth"
+                                }
                             }
-                        ],
-                        "url": {
-                            "raw": "{{base_url}}/shop/orders/:number/pay",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "shop",
-                                "orders",
-                                ":number",
-                                "pay"
-                            ],
-                            "variable": [
+                        },
+                        {
+                            "name": "Place an order",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/orders",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "orders"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"cart\": \"{{cart_key}}\",\n    \"customer\": {\n        \"firstName\": \"Jane\",\n        \"lastName\": \"Doe\",\n        \"phone\": \"+256700000000\",\n        \"email\": \"jane@example.com\",\n        \"address\": \"Plot 1, Main Street\",\n        \"city\": \"Kampala\",\n        \"notes\": \"\"\n    },\n    \"delivery\": \"delivery\",\n    \"payment\": \"cash\",\n    \"return_url\": \"https://shop.example.com/checkout/done\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "description": "Send the `cart` key, or `items` without a cart. Prices come from the database, not the client. `address` and `city` are not needed for pickup. The cart is deleted once the order is placed; when placing fails it is kept, to try again.\n\nThe answer carries `access_key` (needed to read, pay or cancel the order later) and, for an online payment method, `payment_url`: send the customer there. With `return_url` the customer comes back to `return_url?order=<number>&payment=paid|pending|failed` after paying.\n\nSaves `order_number` and `order_key` for the requests below.\n\n**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `customer.firstName` | yes | string | required, string, max:120 |\n| `customer.lastName` | yes | string | required, string, max:120 |\n| `customer.phone` | yes | string | required, string, max:40, regex:/^[+0-9 ()\\-]{9,18}$/ |\n| `customer.email` | yes | email | required, email, max:190 |\n| `customer.company` |  | string | nullable, string, max:190 |\n| `customer.address` | yes | string | required, string, max:500 |\n| `customer.city` | yes | string | required, string, max:120 |\n| `customer.notes` |  | string | nullable, string, max:2000 |\n| `delivery` | yes | string | required, in:delivery,pickup |\n| `payment` | yes | string | required, string, in:cash,bank |\n| `cart` |  | string | nullable, string, max:40 |\n| `items` |  | array | required_without:cart, array, min:1, max:100 |\n| `items.*.id` | yes | string | required, string, regex:/^p\\d+$/ |\n| `items.*.qty` | yes | integer | required, integer, min:1, max:9999 |\n| `return_url` |  | string | nullable, max:500, on the site's frontend_url or one of its domains |",
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            },
+                            "event": [
                                 {
-                                    "key": "number",
-                                    "value": "{{order_number}}"
+                                    "listen": "test",
+                                    "script": {
+                                        "type": "text/javascript",
+                                        "exec": [
+                                            "pm.test('status 201', () => pm.response.to.have.status(201));",
+                                            "if (pm.response.code === 201) {",
+                                            "    const body = pm.response.json();",
+                                            "    pm.collectionVariables.set('order_number', String(body.data.order.number));",
+                                            "    pm.collectionVariables.set('order_key', String(body.data.access_key));",
+                                            "}"
+                                        ]
+                                    }
                                 }
                             ]
                         },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"key\": \"{{order_key}}\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
+                        {
+                            "name": "Order status (customer)",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/orders/:number?key=%7B%7Border_key%7D%7D",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "orders",
+                                        ":number"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "key",
+                                            "value": "{{order_key}}"
+                                        }
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "number",
+                                            "value": "{{order_number}}"
+                                        }
+                                    ]
+                                },
+                                "description": "The thank-you and order pages. 404 unless `key` is the order's access key.\n\n`status`: pending, confirmed, processing, completed, cancelled. `paymentStatus`: unpaid, pending, paid, failed. Trust `paymentStatus` here, not the `payment` value in the return address.",
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
                         },
-                        "description": "Starts a new online payment and returns `payment_url`.\n\n422 when the order is not paid online, 409 when already paid, 410 when cancelled or online payment is off, 502 when the provider fails.",
-                        "auth": {
-                            "type": "noauth"
+                        {
+                            "name": "Track an order",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/orders/track",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "orders",
+                                        "track"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"number\": \"{{order_number}}\",\n    \"email\": \"jane@example.com\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "description": "For a customer who no longer has the access key, e.g. on another device. Answers the order and its `access_key`.\n\n**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `number` | yes | string | required, string, max:40 |\n| `email` | yes | email | required, email, max:190 |",
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            }
+                        },
+                        {
+                            "name": "Pay an order again (customer)",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/orders/:number/pay",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "orders",
+                                        ":number",
+                                        "pay"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "number",
+                                            "value": "{{order_number}}"
+                                        }
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"key\": \"{{order_key}}\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "description": "Starts a new online payment and returns `payment_url`.\n\n422 when the order is not paid online, 409 when already paid, 410 when cancelled or online payment is off, 502 when the provider fails.",
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            }
+                        },
+                        {
+                            "name": "Cancel an order (customer)",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/orders/:number/cancel",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "orders",
+                                        ":number",
+                                        "cancel"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "number",
+                                            "value": "{{order_number}}"
+                                        }
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"key\": \"{{order_key}}\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "description": "Only while the shop has not confirmed it, it is not paid and no online payment is open; 409 otherwise.",
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            }
                         }
-                    }
+                    ]
                 },
                 {
-                    "name": "Request a quotation",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Accept",
-                                "value": "application/json"
-                            },
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{base_url}}/shop/quotations",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "shop",
-                                "quotations"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"customer\": {\n        \"name\": \"Sample name\",\n        \"company\": \"Sample company\",\n        \"phone\": \"+256700000000\",\n        \"email\": \"jane@example.com\",\n        \"type\": \"Sample type\",\n        \"location\": \"Sample location\",\n        \"budget\": \"Sample budget\",\n        \"start\": \"2026-12-11\",\n        \"notes\": \"Sample notes\"\n    }\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
+                    "name": "Quotations",
+                    "description": "For customers who want a price offer instead of ordering. No token needed.",
+                    "item": [
+                        {
+                            "name": "Request a quotation",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/shop/quotations",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "shop",
+                                        "quotations"
+                                    ]
+                                },
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"customer\": {\n        \"name\": \"Sample name\",\n        \"company\": \"Sample company\",\n        \"phone\": \"+256700000000\",\n        \"email\": \"jane@example.com\",\n        \"type\": \"Sample type\",\n        \"location\": \"Sample location\",\n        \"budget\": \"Sample budget\",\n        \"start\": \"2026-12-17\",\n        \"notes\": \"Sample notes\"\n    }\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "description": "**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `customer.name` | yes | string | required, string, max:190 |\n| `customer.company` |  | string | nullable, string, max:190 |\n| `customer.phone` | yes | string | required, string, max:40, regex:/^[+0-9 ()\\-]{9,18}$/ |\n| `customer.email` |  | email | nullable, email, max:190 |\n| `customer.type` | yes | string | required, string, max:190 |\n| `customer.location` |  | string | nullable, string, max:190 |\n| `customer.budget` |  | string | nullable, string, max:120 |\n| `customer.start` |  | date | nullable, date |\n| `customer.notes` | yes | string | required, string, max:5000 |",
+                                "auth": {
+                                    "type": "noauth"
                                 }
                             }
-                        },
-                        "description": "**Fields**\n\n| Field | Required | Type | Rules |\n|---|---|---|---|\n| `customer.name` | yes | string | required, string, max:190 |\n| `customer.company` |  | string | nullable, string, max:190 |\n| `customer.phone` | yes | string | required, string, max:40, regex:/^[+0-9 ()\\-]{9,18}$/ |\n| `customer.email` |  | email | nullable, email, max:190 |\n| `customer.type` | yes | string | required, string, max:190 |\n| `customer.location` |  | string | nullable, string, max:190 |\n| `customer.budget` |  | string | nullable, string, max:120 |\n| `customer.start` |  | date | nullable, date |\n| `customer.notes` | yes | string | required, string, max:5000 |",
-                        "auth": {
-                            "type": "noauth"
                         }
-                    }
+                    ]
                 }
             ]
         },
         {
-            "name": "4. Back office (admin)",
+            "name": "6. Back office (admin)",
             "description": "Every request needs a token. Reading needs `<module>:read` or `admin:read`; writing needs `<module>:write` or `admin:write`.\nThe user also needs the same permission as the admin screen, and the module must be on for the site.",
             "item": [
                 {
@@ -22755,7 +23370,7 @@
                                                 },
                                                 {
                                                     "key": "brand_register_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable"
@@ -22852,7 +23467,7 @@
                                                 },
                                                 {
                                                     "key": "brand_register_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable"
@@ -24789,14 +25404,14 @@
                                                 },
                                                 {
                                                     "key": "product_created_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": false,
                                                     "description": "required"
                                                 },
                                                 {
                                                     "key": "product_expiry_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable"
@@ -24852,14 +25467,14 @@
                                                 },
                                                 {
                                                     "key": "discount_starts_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "discount_ends_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:discount_starts_at"
@@ -25026,14 +25641,14 @@
                                                 },
                                                 {
                                                     "key": "product_created_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "required"
                                                 },
                                                 {
                                                     "key": "product_expiry_date",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable"
@@ -25089,14 +25704,14 @@
                                                 },
                                                 {
                                                     "key": "discount_starts_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date"
                                                 },
                                                 {
                                                     "key": "discount_ends_at",
-                                                    "value": "2026-12-11",
+                                                    "value": "2026-12-17",
                                                     "type": "text",
                                                     "disabled": true,
                                                     "description": "nullable|date|after_or_equal:discount_starts_at"
@@ -25498,7 +26113,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"product_id\": 1,\n    \"adjusted_stock\": 1,\n    \"variant_id\": 1,\n    \"adjustment_type\": 1,\n    \"system_stock\": 1,\n    \"physical_stock\": 1,\n    \"variance\": 1,\n    \"adjustment_reason\": \"Sample adjustment reason\",\n    \"reconciliation_notes\": \"Sample reconciliation notes\",\n    \"reconciliation_date\": \"2026-12-11\"\n}",
+                                            "raw": "{\n    \"product_id\": 1,\n    \"adjusted_stock\": 1,\n    \"variant_id\": 1,\n    \"adjustment_type\": 1,\n    \"system_stock\": 1,\n    \"physical_stock\": 1,\n    \"variance\": 1,\n    \"adjustment_reason\": \"Sample adjustment reason\",\n    \"reconciliation_notes\": \"Sample reconciliation notes\",\n    \"reconciliation_date\": \"2026-12-17\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -26046,7 +26661,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"product_id\": 1,\n    \"discount_category_id\": 1,\n    \"discount_type\": \"percent\",\n    \"discount_value\": 1,\n    \"discount_starts_at\": \"2026-12-11\",\n    \"discount_ends_at\": \"2026-12-11\"\n}",
+                                            "raw": "{\n    \"product_id\": 1,\n    \"discount_category_id\": 1,\n    \"discount_type\": \"percent\",\n    \"discount_value\": 1,\n    \"discount_starts_at\": \"2026-12-17\",\n    \"discount_ends_at\": \"2026-12-17\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -26104,7 +26719,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"product_id\": 1,\n    \"discount_category_id\": 1,\n    \"discount_type\": \"percent\",\n    \"discount_value\": 1,\n    \"discount_starts_at\": \"2026-12-11\",\n    \"discount_ends_at\": \"2026-12-11\"\n}",
+                                            "raw": "{\n    \"product_id\": 1,\n    \"discount_category_id\": 1,\n    \"discount_type\": \"percent\",\n    \"discount_value\": 1,\n    \"discount_starts_at\": \"2026-12-17\",\n    \"discount_ends_at\": \"2026-12-17\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -26687,7 +27302,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"supplier_id\": 1,\n    \"branch_id\": 1,\n    \"purchase_date\": \"2026-12-11\",\n    \"product_id\": [\n        1\n    ],\n    \"quantity\": [\n        1\n    ],\n    \"price\": [\n        1\n    ],\n    \"discount_type\": \"fixed\",\n    \"purchase_discount\": 1,\n    \"paid_amount\": 1\n}",
+                                            "raw": "{\n    \"supplier_id\": 1,\n    \"branch_id\": 1,\n    \"purchase_date\": \"2026-12-17\",\n    \"product_id\": [\n        1\n    ],\n    \"quantity\": [\n        1\n    ],\n    \"price\": [\n        1\n    ],\n    \"discount_type\": \"fixed\",\n    \"purchase_discount\": 1,\n    \"paid_amount\": 1\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -26745,7 +27360,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"supplier_id\": 1,\n    \"branch_id\": 1,\n    \"purchase_date\": \"2026-12-11\",\n    \"product_id\": [\n        1\n    ],\n    \"quantity\": [\n        1\n    ],\n    \"price\": [\n        1\n    ],\n    \"discount_type\": \"fixed\",\n    \"purchase_discount\": 1,\n    \"paid_amount\": 1\n}",
+                                            "raw": "{\n    \"supplier_id\": 1,\n    \"branch_id\": 1,\n    \"purchase_date\": \"2026-12-17\",\n    \"product_id\": [\n        1\n    ],\n    \"quantity\": [\n        1\n    ],\n    \"price\": [\n        1\n    ],\n    \"discount_type\": \"fixed\",\n    \"purchase_discount\": 1,\n    \"paid_amount\": 1\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -28890,6 +29505,37 @@
                                     }
                                 },
                                 {
+                                    "name": "Download the CV",
+                                    "request": {
+                                        "method": "GET",
+                                        "header": [
+                                            {
+                                                "key": "Accept",
+                                                "value": "application/json"
+                                            }
+                                        ],
+                                        "url": {
+                                            "raw": "{{base_url}}/admin/volunteer-applications/:id/cv",
+                                            "host": [
+                                                "{{base_url}}"
+                                            ],
+                                            "path": [
+                                                "admin",
+                                                "volunteer-applications",
+                                                ":id",
+                                                "cv"
+                                            ],
+                                            "variable": [
+                                                {
+                                                    "key": "id",
+                                                    "value": "{{admin_volunteer_applications_id}}"
+                                                }
+                                            ]
+                                        },
+                                        "description": "Answers the file (PDF or Word). `has_cv` on the application says whether there is one; 404 when not.\n\nCVs hold personal data, so there is no public address: send the token. Needs the volunteer-application-show permission."
+                                    }
+                                },
+                                {
                                     "name": "Trash (volunteer-applications)",
                                     "request": {
                                         "method": "GET",
@@ -29126,7 +29772,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_name\": \"Sample project name\",\n    \"project_category_id\": 1,\n    \"client_id\": 1,\n    \"branch_id\": 1,\n    \"project_manager_id\": \"\",\n    \"project_staff_members\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-11\",\n    \"end_date\": \"2026-12-11\",\n    \"status_id\": 1,\n    \"description\": \"<p>Sample text.</p>\"\n}",
+                                            "raw": "{\n    \"project_name\": \"Sample project name\",\n    \"project_category_id\": 1,\n    \"client_id\": 1,\n    \"branch_id\": 1,\n    \"project_manager_id\": \"\",\n    \"project_staff_members\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-17\",\n    \"end_date\": \"2026-12-17\",\n    \"status_id\": 1,\n    \"description\": \"<p>Sample text.</p>\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -29184,7 +29830,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_name\": \"Sample project name\",\n    \"project_category_id\": 1,\n    \"client_id\": 1,\n    \"branch_id\": 1,\n    \"project_manager_id\": \"\",\n    \"project_staff_members\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-11\",\n    \"end_date\": \"2026-12-11\",\n    \"status_id\": 1,\n    \"description\": \"<p>Sample text.</p>\"\n}",
+                                            "raw": "{\n    \"project_name\": \"Sample project name\",\n    \"project_category_id\": 1,\n    \"client_id\": 1,\n    \"branch_id\": 1,\n    \"project_manager_id\": \"\",\n    \"project_staff_members\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-17\",\n    \"end_date\": \"2026-12-17\",\n    \"status_id\": 1,\n    \"description\": \"<p>Sample text.</p>\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -29629,7 +30275,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"project_task_category_id\": 1,\n    \"project_task_name\": \"Sample project task name\",\n    \"description\": \"<p>Sample text.</p>\",\n    \"assigned_to\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-11\",\n    \"due_date\": \"2026-12-11\",\n    \"status_id\": 1,\n    \"priority\": 1\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"project_task_category_id\": 1,\n    \"project_task_name\": \"Sample project task name\",\n    \"description\": \"<p>Sample text.</p>\",\n    \"assigned_to\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-17\",\n    \"due_date\": \"2026-12-17\",\n    \"status_id\": 1,\n    \"priority\": 1\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -29687,7 +30333,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"project_task_category_id\": 1,\n    \"project_task_name\": \"Sample project task name\",\n    \"description\": \"<p>Sample text.</p>\",\n    \"assigned_to\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-11\",\n    \"due_date\": \"2026-12-11\",\n    \"status_id\": 1,\n    \"priority\": 1\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"project_task_category_id\": 1,\n    \"project_task_name\": \"Sample project task name\",\n    \"description\": \"<p>Sample text.</p>\",\n    \"assigned_to\": [\n        \"\"\n    ],\n    \"start_date\": \"2026-12-17\",\n    \"due_date\": \"2026-12-17\",\n    \"status_id\": 1,\n    \"priority\": 1\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -30142,7 +30788,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"project_expense_category_id\": 1,\n    \"project_expense_name\": \"Sample project expense name\",\n    \"expense_amount\": 1,\n    \"expense_date\": \"2026-12-11\",\n    \"description\": \"<p>Sample text.</p>\"\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"project_expense_category_id\": 1,\n    \"project_expense_name\": \"Sample project expense name\",\n    \"expense_amount\": 1,\n    \"expense_date\": \"2026-12-17\",\n    \"description\": \"<p>Sample text.</p>\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -30200,7 +30846,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"project_expense_category_id\": 1,\n    \"project_expense_name\": \"Sample project expense name\",\n    \"expense_amount\": 1,\n    \"expense_date\": \"2026-12-11\",\n    \"description\": \"<p>Sample text.</p>\"\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"project_expense_category_id\": 1,\n    \"project_expense_name\": \"Sample project expense name\",\n    \"expense_amount\": 1,\n    \"expense_date\": \"2026-12-17\",\n    \"description\": \"<p>Sample text.</p>\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -30606,7 +31252,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"deposit_amount\": 1,\n    \"payment_method\": \"Sample payment method\",\n    \"payment_date\": \"2026-12-11\",\n    \"received_by\": 1\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"deposit_amount\": 1,\n    \"payment_method\": \"Sample payment method\",\n    \"payment_date\": \"2026-12-17\",\n    \"received_by\": 1\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -30664,7 +31310,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"deposit_amount\": 1,\n    \"payment_method\": \"Sample payment method\",\n    \"payment_date\": \"2026-12-11\",\n    \"received_by\": 1\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"deposit_amount\": 1,\n    \"payment_method\": \"Sample payment method\",\n    \"payment_date\": \"2026-12-17\",\n    \"received_by\": 1\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -31279,7 +31925,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"staff_id\": 1,\n    \"amount_paid\": 1,\n    \"payment_date\": \"2026-12-11\",\n    \"notes\": \"Sample notes\"\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"staff_id\": 1,\n    \"amount_paid\": 1,\n    \"payment_date\": \"2026-12-17\",\n    \"notes\": \"Sample notes\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -31337,7 +31983,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n    \"project_id\": 1,\n    \"staff_id\": 1,\n    \"amount_paid\": 1,\n    \"payment_date\": \"2026-12-11\",\n    \"notes\": \"Sample notes\"\n}",
+                                            "raw": "{\n    \"project_id\": 1,\n    \"staff_id\": 1,\n    \"amount_paid\": 1,\n    \"payment_date\": \"2026-12-17\",\n    \"notes\": \"Sample notes\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -32023,7 +32669,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-11",
+                                            "value": "2026-12-17",
                                             "disabled": true
                                         }
                                     ]
@@ -32084,7 +32730,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-11",
+                                            "value": "2026-12-17",
                                             "disabled": true
                                         }
                                     ]
@@ -32145,7 +32791,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-11",
+                                            "value": "2026-12-17",
                                             "disabled": true
                                         }
                                     ]
@@ -32206,7 +32852,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-11",
+                                            "value": "2026-12-17",
                                             "disabled": true
                                         }
                                     ]
@@ -32267,7 +32913,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-11",
+                                            "value": "2026-12-17",
                                             "disabled": true
                                         }
                                     ]
@@ -32328,7 +32974,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-11",
+                                            "value": "2026-12-17",
                                             "disabled": true
                                         }
                                     ]
@@ -32389,7 +33035,7 @@
                                         },
                                         {
                                             "key": "date_to",
-                                            "value": "2026-12-11",
+                                            "value": "2026-12-17",
                                             "disabled": true
                                         }
                                     ]

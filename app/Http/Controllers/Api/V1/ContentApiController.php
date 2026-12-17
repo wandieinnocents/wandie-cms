@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\ContentResource;
 use App\Services\Api\ApiResponse;
+use App\Services\Api\RecordUsers;
 use App\Services\Website\Content\ContentService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
@@ -148,6 +149,8 @@ abstract class ContentApiController extends Controller
 
     protected function paginated(Request $request, LengthAwarePaginator $page, ContentService $service): JsonResponse
     {
+        RecordUsers::loadFor($page->items());
+
         return ApiResponse::success(
             collect($page->items())->map(fn (Model $m) => $this->present($request, $m, $service))->all(),
             meta: ['pagination' => [

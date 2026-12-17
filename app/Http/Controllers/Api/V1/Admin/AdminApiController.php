@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\ContentResource;
 use App\Services\Admin\AdminRecordService;
 use App\Services\Api\ApiResponse;
+use App\Services\Api\RecordUsers;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,7 @@ abstract class AdminApiController extends Controller
         $trashed = $request->query('status') === 'trashed';
         $service->authorize($request->user(), $trashed ? 'trash' : 'list');
         $page = $service->paginate($request->query());
+        RecordUsers::loadFor($page->items());
 
         return ApiResponse::success(
             collect($page->items())->map(fn (Model $m) => $this->present($request, $m, $service))->all(),

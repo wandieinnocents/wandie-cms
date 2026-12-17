@@ -11,7 +11,7 @@ class CatalogService
 
     public function enabled(): bool
     {
-        return is_module_active(10);
+        return is_module_active(ShopProducts::MODULE);
     }
 
     public function get(): array

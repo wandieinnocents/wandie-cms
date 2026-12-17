@@ -149,14 +149,34 @@ Anything but `public` needs a bearer token with `{module}:read`, `content:read` 
 
 Files are sent as `multipart/form-data` fields with the same names as in the admin (`image`, `photo`, `featured_image`, ...).
 
-### Forms and shop (public, rate limited)
+`GET /api/v1/resources/{slug|id}/download` answers a resource's file and adds one to its `download_count`. Link to it instead of `file`, which is not counted. `?sort=-download_count` lists the most downloaded first.
+
+### Contact feedback (public, rate limited)
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/v1/forms/contact` | Allowed subjects |
-| POST | `/api/v1/forms/contact` | `name`, `phone`, `email?`, `subject`, `message` |
-| POST | `/api/v1/forms/volunteer` | `full_name`, `email`, `phone`, ... `cv_file?` (multipart) |
-| GET | `/api/v1/shop/catalog` | Categories, products, "popular" row, payment methods |
-| POST | `/api/v1/shop/orders` | `customer{...}`, `delivery`, `payment`, `items[{id: "p12", qty}]`, `return_url?`. Prices come from the database. Answers `order`, `access_key` and, for online methods, `payment_url` (the provider's page: send the customer there) |
+| GET | `/api/v1/contact-feedback/subjects` | Allowed subjects |
+| POST | `/api/v1/contact-feedback` | `name`, `phone`, `email?`, `subject`, `message` |
+
+### Volunteering (public, rate limited)
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/v1/volunteering/applications` | `full_name`, `email`, `phone`, ... `cv_file?` (multipart) |
+
+### Shop (public, rate limited)
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/v1/shop/products` | Products to sell. `?page`, `?per_page` ≤ 100, `?search`, `?sort=name\|-name\|price\|-price\|newest`, `?filter[category]=<slug>`, `filter[brand]=<id>`, `filter[min_price]`, `filter[max_price]`, `filter[on_sale]=1`, `filter[in_stock]=1` |
+| GET | `/api/v1/shop/products/{id}` | One product (`p12`) with its gallery and up to four `related` products |
+| GET | `/api/v1/shop/categories` · `/shop/brands` | Those that have products to sell, with how many |
+| GET | `/api/v1/shop/catalog` | Everything in one call: categories, products, "popular" row, payment methods |
+| POST | `/api/v1/shop/cart` | New cart, with `items[{id: "p12", qty}]?`. Answers its `key`, which the front-end keeps. All cart calls answer the whole cart with today's prices |
+| GET · DELETE | `/api/v1/shop/cart/{key}` | See / empty the cart. 404 once it was ordered or untouched for 30 days |
+| POST | `/api/v1/shop/cart/{key}/items` | `id`, `qty`: adds to the quantity in the cart |
+| PATCH · DELETE | `/api/v1/shop/cart/{key}/items/{id}` | `qty`: sets the quantity / takes the product out |
+| GET | `/api/v1/shop/checkout` | Delivery and payment methods for the checkout page, and whether ordering is `open` |
+| POST | `/api/v1/shop/orders` | `customer{...}`, `delivery`, `payment`, `cart` (its key) or `items[{id: "p12", qty}]`, `return_url?`. Prices come from the database. Answers `order`, `access_key` and, for online methods, `payment_url` (the provider's page: send the customer there). The cart is deleted once ordered, and kept when placing fails. 409 when the same cart is already being ordered |
+| POST | `/api/v1/shop/orders/track` | `number`, `email`: the order and its `access_key`, for a customer who lost it |
+| POST | `/api/v1/shop/orders/{number}/cancel` | Body `key`. Only while the order is pending, unpaid and no online payment is open; 409 otherwise |
 | GET | `/api/v1/shop/orders/{number}?key=` | The order and its payment status. 404 unless `key` is the order's `access_key` |
 | POST | `/api/v1/shop/orders/{number}/pay` | Body `key`. Starts the online payment again and returns `payment_url`. 422 not an online order, 409 already paid, 410 cancelled or online payment off, 502 provider error |
 | POST | `/api/v1/shop/quotations` | `customer{name, phone, type, notes, ...}` |
@@ -189,7 +209,7 @@ The token needs the ability `{module}:read` / `{module}:write`, or `admin:read` 
 | Purchasing | `suppliers`, `purchases` | |
 | Sales | `clients`, `orders`, `quotations`, `payment-methods`, `payments` | orders and quotations: status and notes only (edit, delete). `payments`: Flutterwave payments, see [Payments](#payments-flutterwave) |
 | Organisation | `branches`, `staff-positions` | |
-| Engagement | `contact-inquiries`, `volunteer-applications` | status and notes only |
+| Engagement | `contact-inquiries`, `volunteer-applications` | status and notes only. `GET volunteer-applications/{id}/cv` answers the CV file (`volunteer-application-show`); `has_cv` says whether there is one |
 | Projects | `projects` (analytics: `GET /api/v1/admin/projects/dashboard`), `project-categories`, `project-tasks`, `project-task-categories`, `project-expenses`, `project-expense-categories`, `project-payment-deposits`, `project-statuses`, `project-staff-payment-budgets`, `project-staff-payments` | projects: `?filter[mine]=1` = the user's projects. Statuses: one name per type, a status in use cannot be deleted (409) |
 | Website configuration | `seo` | SEO details of one page: create with `target` = `"<type>:<id>"` (e.g. `blog:12`); one record per page; `og_image` as a file |
 | Administration | `users`, `roles` | users: `password` + `confirm-password`, `pin`, `roles` (names); adding one counts against the plan's user limit. Only a Super Admin may give or change the Super Admin role; you cannot delete yourself or the last Super Admin. Roles: `permission` = ids or names; a role still given to users cannot be deleted (409) |
@@ -245,7 +265,7 @@ Content-Type: application/json
       "amount": 50000, "currency": "UGX", "payment_options": "mobilemoneyuganda", "payment_type": "Membership",
       "customer": { "name": "Jane Doe", "email": "jane@example.com", "phone": "0772000000" },
       "message": null, "return_url": "https://app.acme.com/payments/done", "verified_at": null,
-      "created_by": 1, "created_at": "…", "updated_at": "…"
+      "created_by": { "id": 1, "name": "Jane Doe" }, "updated_by": { "id": 1, "name": "Jane Doe" }, "created_at": "…", "updated_at": "…"
     },
     "payment_url": "https://checkout.flutterwave.com/v3/hosted/pay/…",
     "redirect": "https://checkout.flutterwave.com/v3/hosted/pay/…"
@@ -295,6 +315,7 @@ Every v1 response uses `App\Services\Api\ApiResponse`:
 ### Naming and format
 - Paths: plural kebab nouns (`/api/v1/blog-posts`, `/api/v1/blog-posts/{slug}`).
 - JSON keys are `snake_case`. Dates are ISO-8601 (`toIso8601String()`).
+- Who saved it: records carry `created_by` and `updated_by` as `{ "id": 1, "name": "Jane Doe" }`, or null when no signed-in user saved them (e.g. a public form). Orders and quotations only have `updated_by`: customers place them. Public endpoints return them too, so only the id and name are given (`App\Services\Api\RecordUsers`).
 - Files and images are returned as **absolute URLs**.
 - Only expose fields through a Resource (`app/Http/Resources/V1/*`). Never return a model directly.
 - Lists are paginated (`?page=`, `?per_page=` up to 100). Filters use `?filter[field]=value`, sorting uses `?sort=-created_at`.
@@ -383,7 +404,7 @@ For anything that is not a content module (a page, a form), add a method to a se
 
 | File | What |
 |---|---|
-| `wandie-cms.postman_collection.json` | Every endpoint of both APIs: 0. Platform, 1. Account, 2. Website content, 3. Forms and shop, 4. Back office |
+| `wandie-cms.postman_collection.json` | Every endpoint of both APIs: 0. Platform, 1. Account, 2. Website content, 3. Contact feedback, 4. Volunteering, 5. Shop, 6. Back office |
 | `wandie-cms.local.postman_environment.json` | Herd: `http://demo.wandiecms.test/api/v1` and `http://wandiecms.test/api/platform/v1` |
 | `wandie-cms.production.postman_environment.json` | Template for production hosts |
 
@@ -398,3 +419,7 @@ Regenerate it after any API change (it reads the rules from a site's database; `
 ```bash
 php artisan api:postman [--tenant=demo] [--base-url=...] [--platform-url=...]
 ```
+
+### API Docs page in the admin
+
+**Super Admin > API Docs** (`/admin/api-docs` on each site) shows the site API to the client: one page per module with its endpoints, fields, request samples and example responses. `App\Services\Api\Docs\ApiDocs` reads it from the collection above (without folder 0), so regenerating the collection updates the page. `ApiResponseExamples` makes the example responses; the token, form, order and product CSV ones are written by hand in `writtenExample()`, so change them there when those answers change.

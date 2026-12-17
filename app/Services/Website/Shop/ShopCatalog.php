@@ -4,6 +4,7 @@ namespace App\Services\Website\Shop;
 
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Services\Api\RecordUsers;
 use Illuminate\Support\Str;
 
 /**
@@ -34,9 +35,7 @@ class ShopCatalog
         try {
             $products = Product::query()
                 ->with(['product_category', 'unit'])
-                ->where('product_status', 1)
-                ->where(fn ($q) => $q->whereNull('product_type')->orWhere('product_type', '!=', 'service'))
-                ->whereNotNull('product_selling_price')
+                ->sellableOnline()
                 ->orderBy('product_category_id')
                 ->orderBy('product_name')
                 ->get();
@@ -49,20 +48,20 @@ class ShopCatalog
             ->whereIn('id', $products->pluck('product_category_id')->filter()->unique())
             ->orderBy('product_category_name')
             ->get()
+            ->tap(fn ($records) => RecordUsers::loadFor($products->concat($records)))
             ->map(function (ProductCategory $category) use ($products) {
-                [$icon, $photo] = $this->look((string) $category->product_category_name);
+                [$icon] = self::look((string) $category->product_category_name);
                 $names = $products->where('product_category_id', $category->id)->pluck('product_name');
 
                 return [
                     'id' => $category->id,
-                    'slug' => $this->slug($category),
+                    'slug' => self::slug($category),
                     'name' => trim((string) $category->product_category_name),
                     'icon' => $icon,
-                    // Uploaded category image, else its parent category's, else the template photo.
-                    'image' => ($uploaded = $category->product_category_image ?: $category->parent_product_category?->parent_product_category_image)
-                        ? asset($uploaded)
-                        : ($photo ? frontend_asset('img/categories/'.$photo.'.jpg') : null),
+                    'image' => self::categoryImage($category),
                     'blurb' => $names->take(3)->implode(', ').($names->count() > 3 ? ' and more' : ''),
+                    'created_by' => RecordUsers::present($category->created_by),
+                    'updated_by' => RecordUsers::present($category->updated_by),
                 ];
             })
             ->values();
@@ -88,7 +87,10 @@ class ShopCatalog
                 'image' => is_string($image) && $image !== '' ? $image : null,
                 'desc' => $product->product_description ? Str::limit(strip_tags($product->product_description), 220) : null,
                 'related' => $related->all() ?: null,
-            ], fn ($value) => $value !== null);
+            ], fn ($value) => $value !== null) + [
+                'created_by' => RecordUsers::present($product->created_by),
+                'updated_by' => RecordUsers::present($product->updated_by),
+            ];
         })->values();
 
         // Home page "popular" row: discounted items first, then the best stocked.
@@ -102,13 +104,24 @@ class ShopCatalog
         ];
     }
 
-    private function slug(ProductCategory $category): string
+    public static function slug(ProductCategory $category): string
     {
         return Str::slug((string) $category->product_category_name) ?: 'category-'.$category->id;
     }
 
+    /** Uploaded category image, else its parent category's, else the template photo. */
+    public static function categoryImage(ProductCategory $category): ?string
+    {
+        if ($uploaded = $category->product_category_image ?: $category->parent_product_category?->parent_product_category_image) {
+            return asset($uploaded);
+        }
+        $photo = self::look((string) $category->product_category_name)[1];
+
+        return $photo ? frontend_asset('img/categories/'.$photo.'.jpg') : null;
+    }
+
     /** A template icon and category photo that fit the category's name. */
-    private function look(string $name): array
+    private static function look(string $name): array
     {
         $name = Str::lower($name);
         foreach (self::LOOKS as $keyword => $look) {

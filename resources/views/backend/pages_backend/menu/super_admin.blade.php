@@ -27,6 +27,12 @@
                             'icon' => 'key',
                             'tip' => 'Connect a separate front-end and manage API tokens',
                         ])
+                        @include('backend.pages_backend.menu.partials.link', [
+                            'href' => route('api_docs.index'),
+                            'label' => 'API Docs',
+                            'icon' => 'book-open',
+                            'tip' => 'Every endpoint for reading and submitting data, with example responses',
+                        ])
                     </div>
                 </div>
             </div>

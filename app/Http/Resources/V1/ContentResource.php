@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\V1;
 
+use App\Services\Api\RecordUsers;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -10,7 +11,8 @@ use Illuminate\Support\Str;
 /**
  * One record of any content module (App\Services\Website\Content\ContentRegistry).
  *
- * - Bookkeeping columns (created_by, deleted_at, ...) are left out.
+ * - Bookkeeping columns (deleted_at, seed_key, ...) are left out.
+ * - created_by and updated_by are the user's { id, name } (RecordUsers).
  * - Upload paths (/uploads/...) become absolute URLs on the tenant's host, also
  *   inside rich text, so a front-end on another domain can show them as they are.
  * - A feather icon name also comes as ready-to-use SVG (icon_svg).
@@ -18,7 +20,7 @@ use Illuminate\Support\Str;
  */
 class ContentResource extends JsonResource
 {
-    public const HIDDEN = ['created_by', 'updated_by', 'deleted_at', 'seed_key', 'internal_notes', 'pivot', 'seoable_type', 'seoable_id'];
+    public const HIDDEN = ['deleted_at', 'seed_key', 'internal_notes', 'pivot', 'seoable_type', 'seoable_id'];
 
     /** Extra columns to leave out for this type. */
     public array $hidden = [];
@@ -42,7 +44,7 @@ class ContentResource extends JsonResource
             if (in_array($key, self::HIDDEN, true) || in_array($key, $hidden, true)) {
                 continue;
             }
-            $data[$key] = self::value($value, $base);
+            $data[$key] = in_array($key, RecordUsers::FIELDS, true) ? RecordUsers::present($value) : self::value($value, $base);
         }
 
         if (! empty($data['icon']) && is_string($data['icon'])) {
@@ -63,9 +65,13 @@ class ContentResource extends JsonResource
         return $data;
     }
 
-    /** Makes upload paths absolute, recursively (JSON columns hold arrays). */
+    /** Makes upload paths absolute, recursively (JSON columns hold arrays); records inside are presented like any other. */
     public static function value(mixed $value, string $base): mixed
     {
+        if ($value instanceof Model) {
+            return self::record($value, $base);
+        }
+
         if (is_array($value)) {
             return array_map(fn ($item) => self::value($item, $base), $value);
         }

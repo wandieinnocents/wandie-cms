@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BackEnd\Administration\ApiAccessController;
+use App\Http\Controllers\BackEnd\Administration\ApiDocsController;
 use App\Http\Controllers\BackEnd\Barcodes\BarcodeController;
 use App\Http\Controllers\BackEnd\Branches\BranchController;
 use App\Http\Controllers\BackEnd\Brands\BrandController;
@@ -227,6 +228,9 @@ Route::prefix('admin')->middleware('auth')->group(function () {
     Route::get('api-access', [ApiAccessController::class, 'index'])->name('api_access.index');
     Route::post('api-access/tokens', [ApiAccessController::class, 'store'])->name('api_access.store');
     Route::delete('api-access/tokens/{token}', [ApiAccessController::class, 'destroy'])->whereNumber('token')->name('api_access.destroy');
+    // API docs: every site API endpoint with its fields and example responses
+    Route::get('api-docs', [ApiDocsController::class, 'index'])->name('api_docs.index');
+    Route::get('api-docs/{page}', [ApiDocsController::class, 'show'])->where('page', '[a-z0-9-]+')->name('api_docs.show');
 
     // project staff payment budgets
     Route::resource('project_staff_payment_budgets', ProjectStaffPaymentBudgetController::class);

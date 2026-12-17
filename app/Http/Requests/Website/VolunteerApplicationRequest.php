@@ -4,7 +4,7 @@ namespace App\Http\Requests\Website;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** The volunteer form (website and POST /api/v1/forms/volunteer). */
+/** The volunteer form (website and POST /api/v1/volunteering/applications). */
 class VolunteerApplicationRequest extends FormRequest
 {
     public function authorize(): bool

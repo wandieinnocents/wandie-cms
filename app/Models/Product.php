@@ -121,6 +121,14 @@ class Product extends Model
         return $this->product_stock_quantity ?? 0;
     }
 
+    /** Products the online shop lists and takes orders for: active, with a price, and not a service. */
+    public function scopeSellableOnline($query)
+    {
+        return $query->where('product_status', 1)
+            ->where(fn ($q) => $q->whereNull('product_type')->orWhere('product_type', '!=', 'service'))
+            ->whereNotNull('product_selling_price');
+    }
+
     /* ---------------- Discounts ---------------- */
 
     public function discountCategory()

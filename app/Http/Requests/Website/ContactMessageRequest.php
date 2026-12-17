@@ -5,7 +5,7 @@ namespace App\Http\Requests\Website;
 use App\Services\Website\Engagement\ContactInquiryService;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** The public contact form (website and POST /api/v1/forms/contact). */
+/** The public contact form (website and POST /api/v1/contact-feedback). */
 class ContactMessageRequest extends FormRequest
 {
     public function authorize(): bool

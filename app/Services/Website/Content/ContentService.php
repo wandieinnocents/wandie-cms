@@ -137,6 +137,12 @@ abstract class ContentService
         return array_keys($this->filters);
     }
 
+    /** Relations in a response: the list's, plus the single-record ones when $detail. */
+    public function relations(bool $detail = false): array
+    {
+        return $detail ? array_merge($this->with, $this->detail) : $this->with;
+    }
+
     public function hidden(): array
     {
         return $this->hidden;

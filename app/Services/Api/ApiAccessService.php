@@ -62,7 +62,7 @@ class ApiAccessService
             'frontend_url' => $tenant->frontend_url,
             'webhook_url' => $tenant->webhook_url,
             'webhook_secret' => $tenant->webhook_url ? $tenant->webhook_secret : null,
-            'public_endpoints' => ['/site', '/pages', '/blogs', '/events', '/services', '/projects', '/team-members', '/gallery', '/shop/catalog'],
+            'public_endpoints' => ['/site', '/pages', '/blogs', '/events', '/services', '/projects', '/team-members', '/gallery', '/shop/products'],
         ];
     }
 

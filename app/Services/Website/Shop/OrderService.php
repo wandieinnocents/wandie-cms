@@ -3,6 +3,7 @@
 namespace App\Services\Website\Shop;
 
 use App\Http\Controllers\FrontEnd\PaymentController;
+use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\Payments\Contracts\PaymentGateway;
@@ -50,11 +51,54 @@ class OrderService
     {
         $this->ensureEnabled();
 
+        return empty($data['cart'])
+            ? $this->placeItems($data, $ip, $api, $returnUrl)
+            : $this->placeCart($data, $ip, $api, $returnUrl);
+    }
+
+    /**
+     * Orders what is in a cart, once: a second submit while the first is running is
+     * refused, and the cart is gone when the order is placed. When placing fails (e.g.
+     * the payment provider is down) the cart is kept, to try again.
+     */
+    private function placeCart(array $data, ?string $ip, bool $api, ?string $returnUrl): array
+    {
+        $cart = Cart::query()->where('key', $data['cart'])->first();
+        if (! $cart) {
+            throw new ShopUnavailable('This cart was not found. It may have expired or been ordered already.', 404);
+        }
+        // The time limit frees a cart whose order was cut off half way.
+        $claimed = Cart::query()->whereKey($cart->id)
+            ->where(fn ($q) => $q->whereNull('ordering_at')->orWhere('ordering_at', '<', now()->subMinutes(2)))
+            ->update(['ordering_at' => now()]);
+        if (! $claimed) {
+            throw new ShopUnavailable('This cart is already being ordered.', 409);
+        }
+
+        try {
+            $data['items'] = $cart->items()->get()->map(fn ($item) => ['id' => 'p'.$item->product_id, 'qty' => $item->quantity])->all();
+            if ($data['items'] === []) {
+                throw new ShopUnavailable('Your cart is empty.', 422);
+            }
+            $placed = $this->placeItems($data, $ip, $api, $returnUrl, $cart);
+        } catch (\Throwable $e) {
+            Cart::query()->whereKey($cart->id)->update(['ordering_at' => null]);
+
+            throw $e;
+        }
+        $cart->delete();
+
+        return $placed;
+    }
+
+    private function placeItems(array $data, ?string $ip, bool $api, ?string $returnUrl, ?Cart $cart = null): array
+    {
         $wanted = $this->quantities($data['items']);
         $products = $this->availableProducts(array_keys($wanted));
 
         $missing = array_values(array_diff(array_keys($wanted), $products->keys()->all()));
         if ($missing) {
+            $cart?->items()->whereIn('product_id', $missing)->delete();
             throw new ShopUnavailable(
                 'Some items in your cart are no longer available. They have been removed; please check your cart and try again.',
                 422,
@@ -98,6 +142,44 @@ class OrderService
         $order = Order::with('items')->where('order_number', $number)->first();
 
         return $order && hash_equals($this->accessKey($order), $key) ? $order : null;
+    }
+
+    /** The order with that number, if it was placed with $email (a customer who lost the access key). */
+    public function track(string $number, string $email): ?Order
+    {
+        $order = Order::with('items')->where('order_number', trim($number))->first();
+
+        return $order && $order->email && mb_strtolower($order->email) === mb_strtolower(trim($email)) ? $order : null;
+    }
+
+    /**
+     * The customer cancels an order the shop has not confirmed and that is not paid.
+     * Refused while an online payment is open: it could still go through.
+     *
+     * @throws ShopUnavailable
+     */
+    public function cancel(Order $order): Order
+    {
+        return DB::transaction(function () use ($order) {
+            $order = Order::query()->lockForUpdate()->findOrFail($order->id);
+            $reason = match (true) {
+                $order->status === 'cancelled' => 'This order is already cancelled.',
+                $order->payment_status === PaymentGateway::PAID => 'This order is already paid. Please contact us to cancel it.',
+                $order->payment_status === PaymentGateway::PENDING => 'A payment for this order is still open. Please contact us to cancel it.',
+                $order->status !== 'pending' => 'This order is already being prepared. Please contact us to cancel it.',
+                default => null,
+            };
+            if ($reason) {
+                throw new ShopUnavailable($reason, 409);
+            }
+
+            $order->forceFill([
+                'status' => 'cancelled',
+                'admin_notes' => trim($order->admin_notes."\nCancelled by the customer."),
+            ])->save();
+
+            return $order->load('items');
+        });
     }
 
     /**
@@ -185,9 +267,7 @@ class OrderService
         return Product::query()
             ->with('unit')
             ->whereIn('id', $ids)
-            ->where('product_status', 1)
-            ->where(fn ($q) => $q->whereNull('product_type')->orWhere('product_type', '!=', 'service'))
-            ->whereNotNull('product_selling_price')
+            ->sellableOnline()
             ->get()
             ->keyBy('id');
     }
@@ -282,6 +362,8 @@ class OrderService
         return [
             'number' => $order->order_number,
             'date' => $order->created_at->toIso8601String(),
+            'status' => $order->status ?? 'pending',
+            'statusLabel' => Order::STATUSES[$order->status ?? 'pending'] ?? ucfirst((string) $order->status),
             'customer' => [
                 'firstName' => $order->first_name, 'lastName' => $order->last_name, 'phone' => $order->phone,
                 'email' => (string) $order->email, 'company' => (string) $order->company,

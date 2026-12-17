@@ -214,14 +214,16 @@
 <span class="k">ADMIN_CMS_API_TOKEN</span>=<span class="s">paste-your-token-here</span>   <span class="c"># server side only</span></code></pre>
                                     </div>
                                     <div class="tab-pane fade" id="apx-js" role="tabpanel">
-<pre class="apx-code"><button type="button" class="apx-code-copy" data-copy-from="#apx-js-code">Copy</button><code id="apx-js-code"><span class="c">// Published content (no token)</span>
-const res = await fetch(`${process.env.PUBLIC_CMS_API_URL}/blogs?per_page=6`, {
+<pre class="apx-code"><button type="button" class="apx-code-copy" data-copy-from="#apx-js-code">Copy</button><code id="apx-js-code">import axios from 'axios';
+
+<span class="c">// Published content (no token): records in json.data, paging in json.meta</span>
+const { data: json } = await axios.get(`${process.env.PUBLIC_CMS_API_URL}/blogs`, {
+  params: { per_page: 6 },
   headers: { Accept: 'application/json' },
 });
-const { data, meta } = await res.json();
 
 <span class="c">// Server side, with a token</span>
-await fetch(`${process.env.PUBLIC_CMS_API_URL}/me`, {
+const { data: me } = await axios.get(`${process.env.PUBLIC_CMS_API_URL}/me`, {
   headers: {
     Accept: 'application/json',
     Authorization: `Bearer ${process.env.ADMIN_CMS_API_TOKEN}`,

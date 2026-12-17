@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class DownloadResource extends Model
 {
@@ -29,6 +30,14 @@ class DownloadResource extends Model
     protected $casts = [
         'is_active' => 'boolean',
     ];
+
+    /** The name the file is saved under: the title, with the extension of $source. */
+    public function downloadName(string $source): string
+    {
+        $extension = pathinfo($source, PATHINFO_EXTENSION);
+
+        return (Str::slug((string) $this->title) ?: 'resource-'.$this->id).($extension !== '' ? '.'.$extension : '');
+    }
 
     public function resourceCategory()
     {

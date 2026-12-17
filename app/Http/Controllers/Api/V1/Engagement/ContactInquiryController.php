@@ -8,7 +8,7 @@ use App\Services\Api\ApiResponse;
 use App\Services\Website\Engagement\ContactInquiryService;
 use Illuminate\Http\JsonResponse;
 
-/** POST /api/v1/forms/contact: the contact form. Subjects: GET /api/v1/forms/contact. */
+/** POST /api/v1/contact-feedback: a visitor's message. Subjects: GET /api/v1/contact-feedback/subjects. */
 class ContactInquiryController extends Controller
 {
     public function subjects(): JsonResponse

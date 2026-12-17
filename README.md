@@ -43,6 +43,20 @@ php artisan website:seed-demo
 - `--missing-only` creates missing records and leaves existing ones unchanged (use this once administrators have edited the content).
 - The content itself is in `app/Services/Website/DemoContent/` (one class per module). To reuse it in another project, edit those classes and run the command.
 
+## API documentation
+
+```bash
+php artisan api:postman
+```
+
+Generates the Postman collection and its local and production environments in `documentation/postman/`. It reads the endpoints and the validation rules from the code, so the documented fields match what the API accepts.
+
+- **When to run it:** after any change to the API (a new module or endpoint, or changed fields or validation rules). Commit the updated files.
+- **What uses it:** Postman, for sending and testing requests, and the **API Docs** page in each site's admin (**Super Admin > API Docs**). The page shows the new endpoints and fields once the updated files are deployed.
+- **Needs at least one site:** the rules are read from a site's database. `--tenant=demo` picks which one (default: the first site).
+
+The written guide is `documentation/WANDIE_CMS_API_GUIDE.md`.
+
 ## Queue
 
 `QUEUE_CONNECTION=database` stores queued work in the `queue_jobs` table. The `jobs` table belongs to the Jobs business module.
@@ -58,6 +72,7 @@ php artisan queue:work
 ```bash
 php artisan migrate:fresh --seed
 php artisan website:seed-demo
+php artisan api:postman   # regenerate the Postman collection, which the API Docs page reads
 php artisan db:seed --class=PermissionCategoryTableSeeder
 php artisan db:seed --class=PermissionTableSeeder
 make update_existing_instance

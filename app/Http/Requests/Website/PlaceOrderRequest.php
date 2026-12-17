@@ -40,7 +40,9 @@ class PlaceOrderRequest extends FormRequest
             'customer.notes' => ['nullable', 'string', 'max:2000'],
             'delivery' => ['required', 'in:delivery,pickup'],
             'payment' => ['required', 'string', Rule::in(array_column(app(FrontendContent::class)->paymentMethods(), 'slug'))],
-            'items' => ['required', 'array', 'min:1', 'max:100'],
+            // A cart made with /api/v1/shop/cart, or the items themselves.
+            'cart' => ['nullable', 'string', 'max:40'],
+            'items' => ['required_without:cart', 'array', 'min:1', 'max:100'],
             'items.*.id' => ['required', 'string', 'regex:/^p\d+$/'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:'.$maxQty],
         ];
@@ -50,7 +52,7 @@ class PlaceOrderRequest extends FormRequest
     {
         return [
             'customer.phone.regex' => 'Please enter a valid phone number.',
-            'items.required' => 'Your cart is empty.',
+            'items.required_without' => 'Your cart is empty.',
         ];
     }
 

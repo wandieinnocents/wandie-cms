@@ -59,7 +59,7 @@ class AdministrationApiTest extends TenancyTestCase
         $name = 'apiuser'.Str::lower(Str::random(6));
 
         $id = $this->api($token)->postJson($this->url('alpha', 'api/v1/admin/users'), [
-            'first_name' => 'Api', 'last_name' => 'Tester', 'username' => $name, 'email' => "$name@example.com", 'pin' => (string) random_int(10000, 99999),
+            'first_name' => 'Api', 'last_name' => 'Tester', 'username' => $name, 'email' => "$name@example.com", 'pin' => $this->inTenant('alpha', fn () => User::generateUniquePin()),
             'password' => 'long-password', 'confirm-password' => 'long-password', 'roles' => ['Admin'],
         ])->assertCreated()->assertJsonMissingPath('data.password')->assertJsonMissingPath('data.pin')->json('data.id');
 
@@ -78,7 +78,7 @@ class AdministrationApiTest extends TenancyTestCase
             // A user already on the site (even removed, in any letter case) cannot be added again.
             foreach (['admin@alpha.test', strtoupper("$name@example.com")] as $email) {
                 $this->api($token)->postJson($this->url('alpha', 'api/v1/admin/users'), [
-                    'first_name' => 'Again', 'last_name' => 'Tester', 'username' => $name.'x', 'email' => $email, 'pin' => (string) random_int(10000, 99999),
+                    'first_name' => 'Again', 'last_name' => 'Tester', 'username' => $name.'x', 'email' => $email, 'pin' => $this->inTenant('alpha', fn () => User::generateUniquePin()),
                     'password' => 'long-password', 'confirm-password' => 'long-password', 'roles' => ['Admin'],
                 ])->assertStatus(422)->assertJsonValidationErrors(['email'], 'errors');
             }
@@ -94,7 +94,7 @@ class AdministrationApiTest extends TenancyTestCase
         $name = 'apiuser'.Str::lower(Str::random(6));
 
         $this->api($token)->postJson($this->url('alpha', 'api/v1/admin/users'), [
-            'first_name' => 'Api', 'last_name' => 'Tester', 'username' => $name, 'email' => "$name@example.com", 'pin' => (string) random_int(10000, 99999),
+            'first_name' => 'Api', 'last_name' => 'Tester', 'username' => $name, 'email' => "$name@example.com", 'pin' => $this->inTenant('alpha', fn () => User::generateUniquePin()),
             'password' => 'long-password', 'confirm-password' => 'long-password', 'roles' => ['Super Admin'],
         ])->assertStatus(422)->assertJsonValidationErrors('roles', 'errors');
 

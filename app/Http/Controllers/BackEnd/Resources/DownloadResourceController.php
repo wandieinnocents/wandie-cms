@@ -9,7 +9,6 @@ use App\Models\DownloadResource;
 use App\Models\ResourceCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class DownloadResourceController extends Controller
 {
@@ -128,10 +127,7 @@ class DownloadResourceController extends Controller
 
         abort_unless($source, 404);
 
-        $extension = pathinfo($source, PATHINFO_EXTENSION);
-        $name = (Str::slug((string) $record->title) ?: 'resource-'.$record->id).($extension !== '' ? '.'.$extension : '');
-
-        return response()->download($source, $name);
+        return response()->download($source, $record->downloadName($source));
     }
 
     public function duplicate($id)
